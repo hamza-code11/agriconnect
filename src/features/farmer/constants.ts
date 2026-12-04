@@ -1,6 +1,6 @@
 import type { Ionicons } from "@expo/vector-icons";
 
-import type { TabItem } from "@/components/layout/bottom-tab-bar";
+import type { TabItem } from "@/features/farmer/layout/bottom-tab-bar";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -12,24 +12,33 @@ export type QuickAction = {
 };
 
 export const farmerTabs: TabItem[] = [
-  { name: "index", label: "Home", icon: "home-outline", iconActive: "home" },
+  {
+    name: "index",
+    label: "Home",
+    href: "/(farmer)",
+    icon: "home-outline",
+    iconActive: "home",
+  },
   {
     name: "crops",
-    label: "Crops",
+    label: "My Crops",
+    href: "/(farmer)/(tabs)/crops",
     icon: "leaf-outline",
     iconActive: "leaf",
   },
   {
-    name: "bookings",
-    label: "Bookings",
-    icon: "calendar-outline",
-    iconActive: "calendar",
+    name: "sell-crop",
+    label: "Sell Crops",
+    href: "/(farmer)/(tabs)/my-sell-crops",
+    icon: "pricetag-outline",
+    iconActive: "pricetag",
   },
   {
-    name: "market",
-    label: "Market",
-    icon: "storefront-outline",
-    iconActive: "storefront",
+    name: "profile",
+    label: "Profile",
+    href: "/(farmer)/profile",
+    icon: "person-circle-outline",
+    iconActive: "person-circle",
   },
 ];
 

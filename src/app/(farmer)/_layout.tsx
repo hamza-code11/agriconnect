@@ -1,27 +1,29 @@
-import { router, Tabs } from "expo-router";
-
-import BottomTabBar from "@/components/layout/bottom-tab-bar";
-import { farmerTabs } from "@/features/farmer/constants";
+import { Stack } from "expo-router";
 
 export default function FarmerLayout() {
   return (
-    <Tabs
-      screenOptions={{ headerShown: false }}
-      tabBar={(props) => (
-        <BottomTabBar
-          {...props}
-          items={farmerTabs}
-          centerAction={{
-            icon: "add",
-            onPress: () => router.push("/(farmer)/add-crop" as never),
-          }}
-        />
-      )}
-    >
-      <Tabs.Screen name="index" />
-      <Tabs.Screen name="crops" />
-      <Tabs.Screen name="bookings" />
-      <Tabs.Screen name="market" />
-    </Tabs>
+    <Stack screenOptions={{ headerShown: false }}>
+      {/* Tabs group */}
+      <Stack.Screen name="(tabs)" />
+      
+      {/* Detail & Form Screens */}
+      <Stack.Screen name="add-crop" />
+      <Stack.Screen name="crop-details" />
+      <Stack.Screen name="hire-labour" />
+      <Stack.Screen name="my-labour-jobs" />
+      <Stack.Screen name="labour-details" />
+      <Stack.Screen name="edit-labour-job" />
+      <Stack.Screen name="machinery" />
+      <Stack.Screen name="machinery-details" />
+
+
+      <Stack.Screen name="add-sell-crop" />
+      <Stack.Screen name="sell-crop-details" />
+      <Stack.Screen name="edit-sell-crop" />
+
+      <Stack.Screen name="notifications" />
+      <Stack.Screen name="edit-profile" /> 
+    </Stack>
   );
 }
+
