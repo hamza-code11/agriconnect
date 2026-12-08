@@ -55,7 +55,7 @@ export default function PopularCrops() {
         <Text style={styles.heading}>Popular Crops</Text>
         <Pressable
           style={styles.viewAllBtn}
-          onPress={() => router.push("/(buyer)/(tabs)/market" as never)}
+          onPress={() => router.push("/(buyer)/(tabs)/crops" as never)}
         >
           <Text style={styles.viewAllText}>View All</Text>
           <Ionicons name="arrow-forward" size={16} color={theme.accentPrimary} />

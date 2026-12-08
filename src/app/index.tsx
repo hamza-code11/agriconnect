@@ -40,7 +40,7 @@ export default function OnboardingScreen() {
       return;
     }
 
-    router.push("/(farmer)" as never);
+    router.push("/(buyer)" as never);
   };
 
   return (
