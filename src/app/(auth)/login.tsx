@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,17 +13,20 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useAuth } from "@/context/AuthContext";
 import { createAuthStyles } from "@/features/auth/auth.styles";
 import AuthHeader from "@/features/auth/components/auth-header";
 import AuthInput from "@/features/auth/components/auth-input";
 import { isValidEmail } from "@/features/auth/validators";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { authService } from "@/services/auth.service";
 
 type Errors = { email?: string; password?: string };
 
 export default function LoginScreen() {
   const theme = useAppTheme();
   const styles = useMemo(() => createAuthStyles(theme), [theme]);
+  const { login } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,7 +34,7 @@ export default function LoginScreen() {
   const [errors, setErrors] = useState<Errors>({});
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = async () => {
+    const handleLogin = async () => {
     const next: Errors = {};
     if (!isValidEmail(email)) next.email = "Enter a valid email address";
     if (!password) next.password = "Password is required";
@@ -39,8 +43,26 @@ export default function LoginScreen() {
 
     try {
       setLoading(true);
-      // TODO: login API call yahan lagayen (remember ke saath)
-      // router.replace("/(farmer)" as never);
+      
+      const response = await authService.login({ email, password });
+      await login(response.token, response.user);
+
+      // Strict Typing Fix: Hum Expo Router ko force kar rahe hain ke ye paths valid hain
+      if (response.user.role === "farmer") {
+        router.replace("/(farmer)" as never);
+      } else if (response.user.role === "buyer") {
+        router.replace("/(buyer)" as never);
+      } else if (response.user.role === "labourer") {
+        router.replace("/(labour)" as never);
+      } else if (response.user.role === "machinery_provider") {
+        router.replace("/(machinery)" as never);
+      } else {
+        router.replace("/(farmer)" as never);
+      }
+
+    } catch (error: any) {
+      const message = error.response?.data?.message || "Invalid email or password.";
+      Alert.alert("Login Failed", message);
     } finally {
       setLoading(false);
     }
@@ -114,8 +136,7 @@ export default function LoginScreen() {
                 styles.button,
                 (loading || pressed) && styles.buttonDisabled,
               ]}
-              // onPress={handleLogin}
-              onPress={() => router.push('/(farmer)')}
+              onPress={handleLogin}
               disabled={loading}
             >
               {loading ? (

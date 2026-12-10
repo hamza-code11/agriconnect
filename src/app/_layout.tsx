@@ -62,16 +62,16 @@
 
 
 
-// import AppSplash from "@/components/app-splash";
+import AppSplash from "@/components/app-splash";
 import {
   DarkTheme,
   DefaultTheme,
   Stack,
   ThemeProvider,
 } from "expo-router";
-// import * as SplashScreen from "expo-splash-screen";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-// import { useState } from "react";
+import { useState } from "react";
 import { useColorScheme, View } from "react-native";
 
 import {
@@ -84,12 +84,15 @@ import {
   useFonts,
 } from "@expo-google-fonts/plus-jakarta-sans";
 
-// SplashScreen.preventAutoHideAsync();
+import { AuthProvider } from "@/context/AuthContext";
+import QueryProvider from "@/providers/QueryProvider";
+
+SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   // const theme = useAppTheme();
   const colorScheme = useColorScheme();
-  // const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState(true);
 
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_300Light,
@@ -103,21 +106,20 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
 
   return (
-    <ThemeProvider
-      value={colorScheme === "dark" ? DarkTheme : DefaultTheme as any}
-    >
-      <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
+    <QueryProvider>
+      <AuthProvider>
+        <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme as any}>
+          <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
+          <View style={{ flex: 1 }}>
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="index" />
+              <Stack.Screen name="(auth)" />
+            </Stack>
 
-      <View style={{ flex: 1 }}>
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="(auth)" />
-        </Stack>
-
-        {/* {showSplash && (           
-          <AppSplash onFinish={() => setShowSplash(false)} />
-        )} */}
-      </View>
-    </ThemeProvider>
+            {showSplash && <AppSplash onFinish={() => setShowSplash(false)} />}
+          </View>
+        </ThemeProvider>
+      </AuthProvider>
+    </QueryProvider>
   );
 }

@@ -1,5 +1,5 @@
-import { StyleSheet } from "react-native";
 import type { Theme } from "@/constants/theme";
+import { StyleSheet } from "react-native";
 
 export const createEditProfileStyles = (theme: Theme) =>
   StyleSheet.create({

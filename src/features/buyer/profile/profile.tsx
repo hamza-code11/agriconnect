@@ -2,17 +2,19 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import {
-    Appearance,
-    Image,
-    Pressable,
-    ScrollView,
-    Switch,
-    Text,
-    useColorScheme,
-    View,
+  Alert,
+  Appearance,
+  Pressable,
+  ScrollView,
+  Switch,
+  Text,
+  useColorScheme,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import AppImage from "@/components/ui/app-image";
+import { useAuth } from "@/context/AuthContext";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { createProfileStyles } from "./profile.styles";
 
@@ -33,6 +35,7 @@ export default function BuyerProfileScreen() {
   const theme = useAppTheme();
   const colorScheme = useColorScheme();
   const styles = useMemo(() => createProfileStyles(theme), [theme]);
+  const { user, logout } = useAuth();
 
   const isDark = colorScheme === "dark";
 
@@ -46,7 +49,25 @@ export default function BuyerProfileScreen() {
   };
 
   const handleLogout = () => {
-    router.replace("/(auth)/login" as never);
+    Alert.alert(
+      "Logout",
+      "Are you sure you want to log out?",
+      [
+        { text: "Cancel", style: "cancel" },
+        { 
+          text: "Logout", 
+          style: "destructive", 
+          onPress: async () => {
+            await logout();
+          } 
+        }
+      ]
+    );
+  };
+
+  const getInitials = () => {
+    if (!user) return "U";
+    return `${user.first_name?.charAt(0) || ""}${user.last_name?.charAt(0) || ""}`.toUpperCase();
   };
 
   return (
@@ -62,10 +83,20 @@ export default function BuyerProfileScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <View style={styles.profileSection}>
           <View style={styles.avatarContainer}>
-            <Image source={{ uri: "https://i.pravatar.cc/150?img=15" }} style={styles.avatar} />
+            <AppImage 
+              src={user?.image} 
+              alt={user?.first_name || "User"} 
+              style={styles.avatar} 
+              fallbackText={getInitials()} 
+            />
           </View>
-          <Text style={styles.name}>Ahmed Khan</Text>
+          <Text style={styles.name}>
+            {user ? `${user.first_name} ${user.last_name}` : "Loading..."}
+          </Text>
           <Text style={styles.role}>Crop Buyer</Text>
+          <Text style={{ color: theme.textSecondary, fontSize: 13, marginTop: 4 }}>
+            {user?.email}
+          </Text>
         </View>
 
         <View style={styles.menuList}>
@@ -110,5 +141,3 @@ export default function BuyerProfileScreen() {
     </SafeAreaView>
   );
 }
-
-

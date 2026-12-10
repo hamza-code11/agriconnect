@@ -2,17 +2,19 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import {
-    Appearance,
-    Image,
-    Pressable,
-    ScrollView,
-    Switch,
-    Text,
-    useColorScheme,
-    View,
+  Alert,
+  Appearance,
+  Pressable,
+  ScrollView,
+  Switch,
+  Text,
+  useColorScheme,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import AppImage from "@/components/ui/app-image";
+import { useAuth } from "@/context/AuthContext";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { createProfileStyles } from "./profile.styles";
 
@@ -22,7 +24,6 @@ type MenuItem = {
   route: string;
 };
 
-// Labour ke hisaab se menu items update kiye hain
 const MENU_ITEMS: MenuItem[] = [
   { title: "Edit Profile", icon: "pencil-outline", route: "/(labour)/edit-profile" },
   { title: "Set Availability", icon: "time-outline", route: "/(labour)/set-availability" },
@@ -33,6 +34,7 @@ export default function LabourProfileScreen() {
   const theme = useAppTheme();
   const colorScheme = useColorScheme();
   const styles = useMemo(() => createProfileStyles(theme), [theme]);
+  const { user, logout } = useAuth();
 
   const isDark = colorScheme === "dark";
 
@@ -46,8 +48,25 @@ export default function LabourProfileScreen() {
   };
 
   const handleLogout = () => {
-    // TODO: yahan auth state / token clear karein
-    router.replace("/(auth)/login" as never);
+    Alert.alert(
+      "Logout",
+      "Are you sure you want to log out?",
+      [
+        { text: "Cancel", style: "cancel" },
+        { 
+          text: "Logout", 
+          style: "destructive", 
+          onPress: async () => {
+            await logout();
+          } 
+        }
+      ]
+    );
+  };
+
+  const getInitials = () => {
+    if (!user) return "U";
+    return `${user.first_name?.charAt(0) || ""}${user.last_name?.charAt(0) || ""}`.toUpperCase();
   };
 
   return (
@@ -68,14 +87,21 @@ export default function LabourProfileScreen() {
         {/* Profile info */}
         <View style={styles.profileSection}>
           <View style={styles.avatarContainer}>
-            <Image
-              source={{ uri: "https://i.pravatar.cc/150?img=11" }}
+            <AppImage
+              src={user?.image}
+              alt={user?.first_name || "User"}
               style={styles.avatar}
+              fallbackText={getInitials()}
             />
           </View>
-          {/* Labour ka naam aur role */}
-          <Text style={styles.name}>Hamza Ali</Text>
+          
+          <Text style={styles.name}>
+            {user ? `${user.first_name} ${user.last_name}` : "Loading..."}
+          </Text>
           <Text style={styles.role}>Labour / Farm Worker</Text>
+          <Text style={{ color: theme.textSecondary, fontSize: 13, marginTop: 4 }}>
+            {user?.email}
+          </Text>
         </View>
 
         {/* Menu items */}

@@ -40,7 +40,7 @@ export default function OnboardingScreen() {
       return;
     }
 
-    router.push("/(buyer)" as never);
+    router.push("/(auth)/login" as never);
   };
 
   return (

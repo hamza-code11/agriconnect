@@ -34,7 +34,7 @@ export const createProfileStyles = (theme: Theme) =>
     profileSection: {
       alignItems: "center",
       marginTop: theme.spacingMd,
-      marginBottom: theme.spacingLg,
+      marginBottom: theme.spacingSm,
     },
     avatarContainer: {
       width: 84,

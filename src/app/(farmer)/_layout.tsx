@@ -23,6 +23,9 @@ export default function FarmerLayout() {
 
       <Stack.Screen name="notifications" />
       <Stack.Screen name="edit-profile" /> 
+
+      <Stack.Screen name="roles" /> 
+
     </Stack>
   );
 }

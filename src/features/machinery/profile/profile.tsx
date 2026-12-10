@@ -2,8 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import {
+  Alert,
   Appearance,
-  Image,
   Pressable,
   ScrollView,
   Switch,
@@ -13,6 +13,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import AppImage from "@/components/ui/app-image";
+import { useAuth } from "@/context/AuthContext";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { createProfileStyles } from "./profile.styles";
 
@@ -33,6 +35,7 @@ export default function MachineryProfileScreen() {
   const theme = useAppTheme();
   const colorScheme = useColorScheme();
   const styles = useMemo(() => createProfileStyles(theme), [theme]);
+  const { user, logout } = useAuth();
 
   const isDark = colorScheme === "dark";
 
@@ -46,7 +49,25 @@ export default function MachineryProfileScreen() {
   };
 
   const handleLogout = () => {
-    router.replace("/(auth)/login" as never);
+    Alert.alert(
+      "Logout",
+      "Are you sure you want to log out?",
+      [
+        { text: "Cancel", style: "cancel" },
+        { 
+          text: "Logout", 
+          style: "destructive", 
+          onPress: async () => {
+            await logout();
+          } 
+        }
+      ]
+    );
+  };
+
+  const getInitials = () => {
+    if (!user) return "U";
+    return `${user.first_name?.charAt(0) || ""}${user.last_name?.charAt(0) || ""}`.toUpperCase();
   };
 
   return (
@@ -67,13 +88,20 @@ export default function MachineryProfileScreen() {
         {/* Profile Info */}
         <View style={styles.profileSection}>
           <View style={styles.avatarContainer}>
-            <Image
-              source={{ uri: "https://i.pravatar.cc/150?img=12" }}
+            <AppImage
+              src={user?.image}
+              alt={user?.first_name || "User"}
               style={styles.avatar}
+              fallbackText={getInitials()}
             />
           </View>
-          <Text style={styles.name}>Ali Raza</Text>
+          <Text style={styles.name}>
+            {user ? `${user.first_name} ${user.last_name}` : "Loading..."}
+          </Text>
           <Text style={styles.role}>Machinery Owner</Text>
+          <Text style={{ color: theme.textSecondary, fontSize: 13, marginTop: 4 }}>
+            {user?.email}
+          </Text>
         </View>
 
         {/* Menu Items */}
@@ -143,3 +171,4 @@ export default function MachineryProfileScreen() {
     </SafeAreaView>
   );
 }
+

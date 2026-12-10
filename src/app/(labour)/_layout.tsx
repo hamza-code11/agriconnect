@@ -10,6 +10,7 @@ export default function LabourLayout() {
       {/* Detail & Form Screens */}
       <Stack.Screen name="set-availability" />
       <Stack.Screen name="notifications" />
+      <Stack.Screen name="edit-profile" />
     </Stack>
   );
 }

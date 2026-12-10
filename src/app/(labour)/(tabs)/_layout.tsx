@@ -23,7 +23,6 @@ export default function LabourTabsLayout() {
       <Tabs.Screen name="jobs" />
       <Tabs.Screen name="my-offers" />
       <Tabs.Screen name="profile" />
-      <Tabs.Screen name="edit-profile" />
     </Tabs>
   );
 }
