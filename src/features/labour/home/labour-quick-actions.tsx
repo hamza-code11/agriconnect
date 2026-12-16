@@ -7,8 +7,8 @@ import type { Theme } from "@/constants/theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
 
 const ACTIONS = [
-  { id: "1", label: "My Offers", icon: "document-text", route: "/(labour)/my-offers" },
-  { id: "2", label: "Set Availability", icon: "time", route: "/(labour)/set-availability" },
+  { id: "1", label: "My Applications", icon: "document-text", route: "/(labour)/my-offers" },
+  { id: "2", label: "Job Profile", icon: "briefcase", route: "/(labour)/set-availability" },
   { id: "3", label: "My Profile", icon: "person", route: "/(labour)/(tabs)/profile" },
 ] as const;
 
@@ -36,7 +36,7 @@ export default function LabourQuickActions() {
               <Ionicons
                 name={action.icon as any}
                 size={24}
-                color={theme.accentPrimaryDark} // Dark Green Icon
+                color={theme.accentPrimaryDark}
               />
             </View>
             <Text style={styles.label}>{action.label}</Text>
@@ -56,20 +56,20 @@ const createStyles = (theme: Theme) =>
     heading: {
       color: theme.textPrimary,
       fontFamily: theme.bold,
-      fontSize: theme.fontLg, // Thoda bara text heading ke liye
+      fontSize: theme.fontLg,
       marginBottom: theme.spacingSm,
       marginLeft: 4,
     },
     container: {
       flexDirection: "row",
       justifyContent: "space-between",
-      gap: theme.spacingSm, // Cards ke darmiyan space
+      gap: theme.spacingSm,
     },
     actionItem: {
       flex: 1,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: theme.bgSecondary, // Halka green background (screenshot jaisa)
+      backgroundColor: theme.bgSecondary,
       borderRadius: theme.radiusLg,
       paddingVertical: theme.spacingMd,
       paddingHorizontal: theme.spacingXs,
@@ -80,11 +80,10 @@ const createStyles = (theme: Theme) =>
       marginBottom: theme.spacingSm,
     },
     label: {
-      color: theme.textPrimary, // Dark text
-      fontFamily: theme.bold, // Bold text
+      color: theme.textPrimary,
+      fontFamily: theme.bold,
       fontSize: theme.fontXs,
       textAlign: "center",
     },
   });
-
   

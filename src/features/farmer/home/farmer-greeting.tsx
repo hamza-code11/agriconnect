@@ -1,3 +1,4 @@
+// src/features/farmer/home/farmer-greeting.tsx
 import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 

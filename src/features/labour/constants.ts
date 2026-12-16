@@ -16,10 +16,10 @@ export const labourTabs: TabItem[] = [
     iconActive: "briefcase",
   },
   {
-    name: "my-offers", // Name change kiya (route ke hisaab se)
-    label: "My Offers", // Label change kiya
-    href: "/(labour)/my-offers", // Redirect path change kiya (Tabs ke bahar hai)
-    icon: "document-text-outline", // Icon change kiya
+    name: "my-offers",
+    label: "Applications",
+    href: "/(labour)/my-offers",
+    icon: "document-text-outline",
     iconActive: "document-text",
   },
   {

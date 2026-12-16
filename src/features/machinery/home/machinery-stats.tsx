@@ -1,24 +1,31 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { Theme } from "@/constants/theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { useMachineries } from "@/hooks/useMachineries";
 
-type Props = {
-  totalCount?: number;
-  availableCount?: number;
-  bookedCount?: number;
-};
-
-export default function MachineryStats({
-  totalCount = 12,
-  availableCount = 8,
-  bookedCount = 4,
-}: Props) {
+export default function MachineryStats() {
   const theme = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+
+  // Fetch all machineries (bina status filter ke)
+  const { machineries, isLoading } = useMachineries();
+
+  // Calculate Counts from real data
+  const totalCount = machineries.length;
+  const availableCount = machineries.filter((m: any) => m.status === "available").length;
+  const bookedCount = machineries.filter((m: any) => m.status === "booked").length;
+
+  if (isLoading) {
+    return (
+      <View style={[styles.container, { alignItems: "center", paddingVertical: 40 }]}>
+        <ActivityIndicator size="large" color={theme.accentPrimary} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -59,7 +66,6 @@ export default function MachineryStats({
             </View>
           </Pressable>
 
-          {/* Divider Line (Vertical) */}
           <View style={styles.verticalDivider} />
 
           {/* Booked */}
@@ -98,21 +104,18 @@ const createStyles = (theme: Theme) =>
       marginBottom: theme.spacingSm,
       marginLeft: 4,
     },
-    // Main Card (Pro Level)
     mainCard: {
       backgroundColor: theme.bgCard,
-      borderRadius: theme.radiusXl, // Bara radius
+      borderRadius: theme.radiusXl,
       padding: theme.spacingLg,
       borderWidth: 1,
       borderColor: theme.borderLight,
-      // Premium Shadow
       shadowColor: "#000",
       shadowOffset: { width: 0, height: 8 },
       shadowOpacity: 0.08,
       shadowRadius: 16,
       elevation: 6,
     },
-    // Top Section
     topSection: {
       flexDirection: "row",
       justifyContent: "space-between",
@@ -130,7 +133,7 @@ const createStyles = (theme: Theme) =>
     totalCount: {
       color: theme.textPrimary,
       fontFamily: theme.extraBold,
-      fontSize: 42, // Bara bold number
+      fontSize: 42,
       lineHeight: 48,
     },
     totalIconBox: {
@@ -141,13 +144,11 @@ const createStyles = (theme: Theme) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    // Divider
     divider: {
       height: 1,
       backgroundColor: theme.borderLight,
       marginVertical: theme.spacingLg,
     },
-    // Bottom Section
     bottomSection: {
       flexDirection: "row",
       alignItems: "center",
@@ -184,3 +185,4 @@ const createStyles = (theme: Theme) =>
       marginHorizontal: theme.spacingSm,
     },
   });
+  

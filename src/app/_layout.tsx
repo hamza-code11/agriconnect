@@ -85,6 +85,8 @@ import {
 } from "@expo-google-fonts/plus-jakarta-sans";
 
 import { AuthProvider } from "@/context/AuthContext";
+import { ToastProvider } from "@/context/ToastContext";
+import { useNotificationHandler } from "@/hooks/useNotificationHandler";
 import QueryProvider from "@/providers/QueryProvider";
 
 SplashScreen.preventAutoHideAsync();
@@ -93,6 +95,8 @@ export default function RootLayout() {
   // const theme = useAppTheme();
   const colorScheme = useColorScheme();
   const [showSplash, setShowSplash] = useState(true);
+
+  useNotificationHandler();
 
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_300Light,
@@ -108,17 +112,19 @@ export default function RootLayout() {
   return (
     <QueryProvider>
       <AuthProvider>
-        <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme as any}>
-          <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
-          <View style={{ flex: 1 }}>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="index" />
-              <Stack.Screen name="(auth)" />
-            </Stack>
+        <ToastProvider>
+          <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme as any}>
+            <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
+            <View style={{ flex: 1 }}>
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="index" />
+                <Stack.Screen name="(auth)" />
+              </Stack>
 
-            {showSplash && <AppSplash onFinish={() => setShowSplash(false)} />}
-          </View>
-        </ThemeProvider>
+              {showSplash && <AppSplash onFinish={() => setShowSplash(false)} />}
+            </View>
+          </ThemeProvider>
+        </ToastProvider>
       </AuthProvider>
     </QueryProvider>
   );

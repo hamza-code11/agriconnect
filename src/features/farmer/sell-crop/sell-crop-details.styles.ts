@@ -1,6 +1,6 @@
 // src/features/farmer/sell-crop/sell-crop-details.styles.ts
-import { StyleSheet } from "react-native";
 import type { Theme } from "@/constants/theme";
+import { StyleSheet } from "react-native";
 
 export const createSellCropDetailsStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -162,5 +162,11 @@ export const createSellCropDetailsStyles = (theme: Theme) =>
       color: theme.textOnImage,
       fontFamily: theme.semiBold,
       fontSize: theme.fontSm,
+    },
+    badgeSold: {
+      backgroundColor: theme.warningLight,
+    },
+    textSold: {
+      color: theme.warning,
     },
   });

@@ -39,9 +39,16 @@ export const createCropsStyles = (theme: Theme) =>
       paddingVertical: theme.spacingSm,
     },
 
+    tabsScrollContainer: {
+      paddingHorizontal: theme.spacingMd,
+      paddingVertical: theme.spacingSm,
+      gap: theme.spacingSm,
+      alignItems: "center",
+    },
+
     tab: {
-      flex: 1,
-      height: 44,
+      height: 40,
+      paddingHorizontal: 16,
       alignItems: "center",
       justifyContent: "center",
       borderRadius: theme.radiusFull,
@@ -58,7 +65,7 @@ export const createCropsStyles = (theme: Theme) =>
     tabText: {
       color: theme.textSecondary,
       fontFamily: theme.semiBold,
-      fontSize: theme.fontMd,
+      fontSize: theme.fontSm,
     },
 
     tabTextActive: {

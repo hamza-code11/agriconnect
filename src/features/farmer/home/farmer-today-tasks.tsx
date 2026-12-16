@@ -1,116 +1,162 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  AppState,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import type { Theme } from "@/constants/theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { api } from "@/lib/api";
+import { onTasksChanged } from "@/lib/taskEvents";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-type Task = {
-  id: string;
+type ApiTask = {
+  id: number;
   title: string;
-  detail: string;
-  icon: IconName;
-  done: boolean;
+  type: "one_time" | "regular";
+  task_time: string;
+  is_completed: boolean | number;
+  crop?: { id: number; name: string } | null;
 };
 
-const INITIAL_TASKS: Task[] = [
-  {
-    id: "irrigate",
-    title: "Irrigate wheat field",
-    detail: "Wheat • 6:00 AM",
-    icon: "water-outline",
-    done: true,
-  },
-  {
-    id: "spray",
-    title: "Spray pesticide",
-    detail: "Cotton • 10:00 AM",
-    icon: "flask-outline",
-    done: false,
-  },
-  {
-    id: "inspect",
-    title: "Check for pests",
-    detail: "Rice • 12:00 PM",
-    icon: "bug-outline",
-    done: false,
-  },
-  {
-    id: "fertilizer",
-    title: "Apply fertilizer",
-    detail: "Maize • 4:00 PM",
-    icon: "basket-outline",
-    done: false,
-  },
-];
+const pickIcon = (title: string): IconName => {
+  const t = title.toLowerCase();
+  if (/(pani|water|irrigat|sinchai)/.test(t)) return "water-outline";
+  if (/(spray|pesticide|dawa)/.test(t)) return "flask-outline";
+  if (/(pest|keera|bug|inspect|check)/.test(t)) return "bug-outline";
+  if (/(fertili|khad)/.test(t)) return "basket-outline";
+  return "leaf-outline";
+};
+
+const formatTime = (time: string) => {
+  const [h, m] = time.split(":").map(Number);
+  if (Number.isNaN(h)) return time;
+  const suffix = h >= 12 ? "PM" : "AM";
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return `${hour12}:${String(m).padStart(2, "0")} ${suffix}`;
+};
 
 export default function FarmerTodayTasks() {
   const theme = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const [tasks, setTasks] = useState(INITIAL_TASKS);
 
-  const doneCount = tasks.filter((t) => t.done).length;
+  const [tasks, setTasks] = useState<ApiTask[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
-  const toggle = (id: string) =>
-    setTasks((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)),
-    );
+  const loadTasks = useCallback(async () => {
+    try {
+      setError(false);
+      const res = await api.get("/tasks/today");
+      setTasks(res.data?.data ?? []);
+    } catch (e) {
+      console.error("Failed to load today's tasks:", e);
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // 1. Screen focus par
+  useFocusEffect(
+    useCallback(() => {
+      loadTasks();
+    }, [loadTasks]),
+  );
+
+  // 2. Task add/delete/toggle hone par foran
+  useEffect(() => onTasksChanged(loadTasks), [loadTasks]);
+
+  // 3. App background se wapas aane par
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") loadTasks();
+    });
+    return () => sub.remove();
+  }, [loadTasks]);
+
+  const doneCount = tasks.filter((t) => !!t.is_completed).length;
 
   return (
     <View style={styles.section}>
       <View style={styles.header}>
         <Text style={styles.title}>Today's Tasks</Text>
-        <View style={styles.countPill}>
-          <Text style={styles.countText}>
-            {doneCount}/{tasks.length} done
-          </Text>
-        </View>
+        {!loading && !error && tasks.length > 0 && (
+          <View style={styles.countPill}>
+            <Text style={styles.countText}>
+              {doneCount}/{tasks.length} done
+            </Text>
+          </View>
+        )}
       </View>
 
       <View style={styles.card}>
-        {tasks.map((task, index) => (
-          <Pressable
-            key={task.id}
-            style={({ pressed }) => [
-              styles.row,
-              index < tasks.length - 1 && styles.rowDivider,
-              pressed && styles.pressed,
-            ]}
-            onPress={() => toggle(task.id)}
-          >
-            <View style={styles.iconBox}>
-              <Ionicons
-                name={task.icon}
-                size={20}
-                color={task.done ? theme.textLight : theme.textSecondary}
-              />
-            </View>
-
-            <View style={styles.textBlock}>
-              <Text
-                style={[styles.taskTitle, task.done && styles.taskTitleDone]}
-                numberOfLines={1}
-              >
-                {task.title}
-              </Text>
-              <Text style={styles.taskDetail} numberOfLines={1}>
-                {task.detail}
-              </Text>
-            </View>
-
-            <View style={[styles.checkbox, task.done && styles.checkboxDone]}>
-              {task.done && (
-                <Ionicons
-                  name="checkmark"
-                  size={14}
-                  color={theme.textOnImage}
-                />
-              )}
-            </View>
+        {loading ? (
+          <View style={styles.stateBox}>
+            <ActivityIndicator color={theme.accentPrimary} />
+          </View>
+        ) : error ? (
+          <Pressable style={styles.stateBox} onPress={loadTasks}>
+            <Text style={styles.stateText}>
+              Tasks load nahi huay. Dobara try karne ke liye tap karein.
+            </Text>
           </Pressable>
-        ))}
+        ) : tasks.length === 0 ? (
+          <View style={styles.stateBox}>
+            <Text style={styles.stateText}>Aaj koi task nahi hai.</Text>
+          </View>
+        ) : (
+          tasks.map((task, index) => {
+            const done = !!task.is_completed;
+            return (
+              <View
+                key={task.id}
+                style={[
+                  styles.row,
+                  index < tasks.length - 1 && styles.rowDivider,
+                ]}
+              >
+                <View style={styles.iconBox}>
+                  <Ionicons
+                    name={pickIcon(task.title)}
+                    size={20}
+                    color={done ? theme.textLight : theme.textSecondary}
+                  />
+                </View>
+
+                <View style={styles.textBlock}>
+                  <Text
+                    style={[styles.taskTitle, done && styles.taskTitleDone]}
+                    numberOfLines={1}
+                  >
+                    {task.title}
+                  </Text>
+                  <Text style={styles.taskDetail} numberOfLines={1}>
+                    {task.crop?.name ? `${task.crop.name} • ` : ""}
+                    {formatTime(task.task_time)}
+                  </Text>
+                </View>
+
+                <View style={[styles.checkbox, done && styles.checkboxDone]}>
+                  {done && (
+                    <Ionicons
+                      name="checkmark"
+                      size={14}
+                      color={theme.textOnImage}
+                    />
+                  )}
+                </View>
+              </View>
+            );
+          })
+        )}
       </View>
     </View>
   );
@@ -155,6 +201,17 @@ const createStyles = (theme: Theme) =>
       shadowOffset: { width: 0, height: 3 },
       elevation: 2,
     },
+    stateBox: {
+      padding: theme.spacingMd,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    stateText: {
+      color: theme.textMuted,
+      fontFamily: theme.medium,
+      fontSize: theme.fontSm,
+      textAlign: "center",
+    },
     row: {
       flexDirection: "row",
       alignItems: "center",
@@ -164,9 +221,6 @@ const createStyles = (theme: Theme) =>
     rowDivider: {
       borderBottomWidth: 1,
       borderBottomColor: theme.borderLight,
-    },
-    pressed: {
-      opacity: 0.7,
     },
     iconBox: {
       width: 38,
@@ -209,3 +263,5 @@ const createStyles = (theme: Theme) =>
     },
   });
 
+
+  

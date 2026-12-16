@@ -2,12 +2,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Image, Pressable, StatusBar, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import OnboardingPagination from "@/components/onboarding/onboarding-pagination";
 import { createStyles } from "@/components/onboarding/onboarding.styles";
+import { useAuth } from "@/context/AuthContext";
 import { useAppTheme } from "@/hooks/use-app-theme";
 
 const slides = [
@@ -22,12 +23,42 @@ export default function OnboardingScreen() {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
 
+  const { user, loading } = useAuth();
+
   const styles = useMemo(
     () => createStyles(theme, insets.top, insets.bottom),
     [theme, insets.top, insets.bottom]
   );
 
   const [activeIndex, setActiveIndex] = useState(0);
+
+  // Redirect logged-in users to their respective dashboard
+  useEffect(() => {
+    if (loading) return;
+
+    if (user) {
+      switch (user.role) {
+        case "farmer":
+          router.replace("/(farmer)/(tabs)");
+          break;
+
+        case "buyer":
+          router.replace("/(buyer)/(tabs)");
+          break;
+
+        case "labourer":
+          router.replace("/(labour)/(tabs)");
+          break;
+
+        case "machinery_provider":
+          router.replace("/(machinery)/(tabs)");
+          break;
+
+        default:
+          router.replace("/(auth)/login");
+      }
+    }
+  }, [user, loading]);
 
   const isLast = activeIndex === slides.length - 1;
 
@@ -42,6 +73,9 @@ export default function OnboardingScreen() {
 
     router.push("/(auth)/login" as never);
   };
+
+  // Wait until stored authentication is verified
+  if (loading || user) return null;
 
   return (
     <View style={styles.container}>
@@ -112,5 +146,3 @@ export default function OnboardingScreen() {
     </View>
   );
 }
-
-

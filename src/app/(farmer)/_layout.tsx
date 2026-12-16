@@ -25,6 +25,7 @@ export default function FarmerLayout() {
       <Stack.Screen name="edit-profile" /> 
 
       <Stack.Screen name="roles" /> 
+      <Stack.Screen name="my-bookings" /> 
 
     </Stack>
   );

@@ -1,40 +1,27 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
-import { FlatList, Image, Pressable, Text, View } from "react-native";
+import { router } from "expo-router";
+import { useMemo, useState } from "react";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import AppImage from "@/components/ui/app-image";
 import { useAppTheme } from "@/hooks/use-app-theme";
-import { centralCrops } from "../../../data/mockCrops";
+import { useFarmerCrops } from "@/hooks/useFarmerCrops";
 import { createCropsStyles } from "./crops.styles";
 
-type CropStatus = "active" | "completed";
+type CropStatus = "pending" | "processing" | "completed" | "all";
 
 export default function MyCropsScreen() {
   const theme = useAppTheme();
   const styles = useMemo(() => createCropsStyles(theme), [theme]);
-  const [status, setStatus] = useState<CropStatus>("active");
-  const [refreshKey, setRefreshKey] = useState(0);
-
-  // Jab bhi screen focus ho, data refresh karo (taaki edit/add se update ho)
-  useFocusEffect(
-    useCallback(() => {
-      setRefreshKey((prev) => prev + 1);
-    }, [])
-  );
-
-  const activeCount = centralCrops.filter((c) => c.status === "active").length;
   
-  // refreshKey dependency se filtered data update hoga
-  const filtered = useMemo(
-    () => centralCrops.filter((c) => c.status === status),
-    [status, refreshKey]
-  );
+  const [status, setStatus] = useState<CropStatus>("all");
 
-  const tabs: { key: CropStatus; label: string }[] = [
-    { key: "active", label: `Active (${activeCount})` },
-    { key: "completed", label: "Completed" },
-  ];
+  const { 
+    crops, 
+    isLoading, 
+    deleteCrop 
+  } = useFarmerCrops(status === "all" ? undefined : status);
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -43,6 +30,36 @@ export default function MyCropsScreen() {
       router.replace("/(farmer)" as never);
     }
   };
+
+  const tabs: { key: CropStatus; label: string }[] = [
+    { key: "all", label: "All Crops" },
+    { key: "pending", label: "Pending" },
+    { key: "processing", label: "Processing" },
+    { key: "completed", label: "Completed" },
+  ];
+
+  const getStatusColor = (status: string) => {
+    if (status === "pending") return theme.warning;
+    if (status === "processing") return theme.accentPrimary;
+    return theme.success;
+  };
+
+  const formatDate = (dateString: string) => {
+    if (!dateString) return "N/A";
+    return new Date(dateString).toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={[styles.screen, { justifyContent: "center", alignItems: "center" }]}>
+        <ActivityIndicator size="large" color={theme.accentPrimary} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -54,52 +71,60 @@ export default function MyCropsScreen() {
         <View style={styles.headerSide} />
       </View>
 
-      <View style={styles.tabs}>
-        {tabs.map((tab) => {
-          const selected = tab.key === status;
-          return (
-            <Pressable
-              key={tab.key}
-              style={[styles.tab, selected && styles.tabActive]}
-              onPress={() => setStatus(tab.key)}
-            >
-              <Text style={[styles.tabText, selected && styles.tabTextActive]}>
-                {tab.label}
-              </Text>
-            </Pressable>
-          );
-        })}
+      {/* Horizontally Scrollable Tabs */}
+      <View style={{ height: 60 }}>
+        <ScrollView 
+          horizontal 
+          showsHorizontalScrollIndicator={false} 
+          contentContainerStyle={styles.tabsScrollContainer}
+        >
+          {tabs.map((tab) => {
+            const selected = tab.key === status;
+            return (
+              <Pressable
+                key={tab.key}
+                style={[styles.tab, selected && styles.tabActive]}
+                onPress={() => setStatus(tab.key)}
+              >
+                <Text style={[styles.tabText, selected && styles.tabTextActive]}>
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       </View>
 
       <FlatList
-        data={filtered}
-        keyExtractor={(item) => item.id.toString()} // Number ko string banaya key ke liye
+        data={crops}
+        keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => (
           <Pressable
             style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
-            onPress={() => router.push(`/crop-details?id=${item.id}`)} // Direct string path
+            onPress={() => router.push(`/crop-details?id=${item.id}`)}
           >
-            {item.image ? (
-              <Image
-                source={{ uri: item.image }}
-                style={styles.cardImage}
-                resizeMode="cover"
-              />
-            ) : (
-              <View style={[styles.cardImage, styles.cardFallback]}>
-                <Ionicons name="leaf" size={32} color={theme.accentPrimary} />
-              </View>
-            )}
+            <AppImage
+              src={item.image}
+              style={styles.cardImage}
+              fallbackText={item.name.charAt(0)}
+            />
 
             <View style={styles.cardInfo}>
-              <Text style={styles.cropName}>{item.name}</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <Text style={styles.cropName}>{item.name}</Text>
+                <View style={{ backgroundColor: getStatusColor(item.status) + "20", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 }}>
+                  <Text style={{ color: getStatusColor(item.status), fontSize: 10, fontWeight: "bold", textTransform: "uppercase" }}>
+                    {item.status}
+                  </Text>
+                </View>
+              </View>
               <Text style={styles.cropMeta}>
-                Sowing: {item.sowingDate}
+                Sowing: {formatDate(item.sowing_date)}
               </Text>
               <Text style={styles.cropMeta}>
-                Expected Harvest: {item.expectedHarvest}
+                Harvest: {formatDate(item.expected_harvest_date || "")}
               </Text>
             </View>
 
@@ -133,7 +158,7 @@ export default function MyCropsScreen() {
             styles.button,
             pressed && styles.buttonPressed,
           ]}
-          onPress={() => router.push("/add-crop")}
+          onPress={() => router.push("/(farmer)/add-crop")}
         >
           <Ionicons name="add" size={20} color="#FFFFFF" />
           <Text style={styles.buttonText}>Add Crop</Text>

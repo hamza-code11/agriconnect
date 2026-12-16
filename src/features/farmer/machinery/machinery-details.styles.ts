@@ -1,6 +1,6 @@
 // src/features/farmer/machinery/machinery-details.styles.ts
-import { StyleSheet } from "react-native";
 import type { Theme } from "@/constants/theme";
+import { StyleSheet } from "react-native";
 
 export const createMachineryDetailsStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -86,5 +86,95 @@ export const createMachineryDetailsStyles = (theme: Theme) =>
     miniName: { color: theme.textPrimary, fontFamily: theme.semiBold, fontSize: theme.fontSm },
     miniMeta: { color: theme.textSecondary, fontFamily: theme.regular, fontSize: theme.fontXs },
     miniPrice: { color: theme.accentPrimary, fontFamily: theme.bold, fontSize: theme.fontXs, marginTop: 2 },
+
+
+
+    // Booking Code Section
+    codeSection: {
+      marginHorizontal: theme.spacingMd,
+      marginTop: theme.spacingMd,
+      gap: 8,
+    },
+    codeBtn: {
+      backgroundColor: theme.accentPrimary,
+    },
+    codeHint: {
+      color: theme.textSecondary,
+      fontFamily: theme.regular,
+      fontSize: theme.fontXs,
+      textAlign: "center",
+    },
+
+    // Modal
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.5)",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: theme.spacingMd,
+    },
+    modalBox: {
+      backgroundColor: theme.bgCard,
+      borderRadius: theme.radiusLg,
+      padding: theme.spacingLg,
+      width: "100%",
+      alignItems: "center",
+      gap: 12,
+    },
+    modalTitle: {
+      color: theme.textPrimary,
+      fontFamily: theme.bold,
+      fontSize: theme.fontLg,
+    },
+    modalSubtitle: {
+      color: theme.textSecondary,
+      fontFamily: theme.regular,
+      fontSize: theme.fontSm,
+      textAlign: "center",
+    },
+    codeBox: {
+      backgroundColor: theme.accentUltraLight,
+      borderRadius: theme.radiusMd,
+      paddingVertical: 14,
+      paddingHorizontal: 24,
+      marginVertical: 8,
+      borderWidth: 1,
+      borderColor: theme.accentPrimary,
+      borderStyle: "dashed",
+    },
+    codeText: {
+      color: theme.accentPrimary,
+      fontFamily: theme.extraBold,
+      fontSize: 24,
+      letterSpacing: 2,
+    },
+    modalBtn: {
+      backgroundColor: theme.accentPrimary,
+      paddingVertical: 12,
+      paddingHorizontal: 32,
+      borderRadius: theme.radiusMd,
+      marginTop: 8,
+    },
+    modalBtnText: {
+      color: theme.textOnImage,
+      fontFamily: theme.bold,
+      fontSize: theme.fontMd,
+    },
+
+
+    copyBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: theme.radiusFull,
+      marginTop: 8,
+    },
+    copyBtnText: {
+      fontFamily: theme.bold,
+      fontSize: theme.fontXs,
+    },
+
+    
   });
-  

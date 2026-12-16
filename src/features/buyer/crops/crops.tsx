@@ -1,86 +1,159 @@
+// src/features/buyer/home/popular-crops.tsx  (adjust path if different)
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
-import { FlatList, Image, Pressable, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useMemo } from "react";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
+import AppImage from "@/components/ui/app-image";
+import type { Theme } from "@/constants/theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
-import { createCropsStyles } from "./crops.styles";
+import { usePublicSellCrops } from "@/hooks/usePublicSellCrops";
 
-const CROP_CATEGORIES = [
-  { id: "1", name: "Wheat", image: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?q=80&w=200&auto=format&fit=crop", availableCount: 12 },
-  { id: "2", name: "Rice", image: "https://images.unsplash.com/photo-1586201375761-83865001e31c?q=80&w=200&auto=format&fit=crop", availableCount: 8 },
-  { id: "3", name: "Cotton", image: "https://images.unsplash.com/photo-1596290027316-3c1a0e3d4c1e?q=80&w=200&auto=format&fit=crop", availableCount: 5 },
-  { id: "4", name: "Sugarcane", image: "https://images.unsplash.com/photo-1594322800752-89e0efcc5c6f?q=80&w=200&auto=format&fit=crop", availableCount: 3 },
-];
+type PopularCrop = {
+  id: string;
+  name: string;
+  image: string | null;
+  count: number;
+};
 
-export default function CropsScreen() {
+export default function PopularCrops() {
   const theme = useAppTheme();
-  const styles = useMemo(() => createCropsStyles(theme), [theme]);
-  const [searchQuery, setSearchQuery] = useState("");
+  const styles = useMemo(() => createStyles(theme), [theme]);
 
-  const handleBack = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace("/(buyer)/(tabs)" as never);
-  };
+  const { crops } = usePublicSellCrops();
 
-  const filteredCategories = CROP_CATEGORIES.filter((cat) =>
-    cat.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Same logic as crops.tsx — group by crop_type (all listings)
+  const popularCrops = useMemo<PopularCrop[]>(() => {
+    const map = new Map<string, PopularCrop>();
 
-  const renderCategoryCard = ({ item }: { item: typeof CROP_CATEGORIES[0] }) => (
+    for (const c of crops) {
+      const key = (c.crop_type || "").trim();
+      if (!key) continue;
+
+      const id = key.toLowerCase();
+      const existing = map.get(id);
+      if (existing) {
+        existing.count += 1;
+        if (!existing.image && c.image) existing.image = c.image;
+      } else {
+        map.set(id, {
+          id,
+          name: key,
+          image: c.image ?? null,
+          count: 1,
+        });
+      }
+    }
+
+    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+  }, [crops]);
+
+  const renderCropCard = ({ item }: { item: PopularCrop }) => (
     <Pressable
-      style={styles.categoryCard}
-      onPress={() => router.push(`/(buyer)/crop-list?type=${item.name}` as never)}
+      style={styles.cardWrapper}
+      onPress={() =>
+        router.push(`/(buyer)/crop-list?type=${encodeURIComponent(item.name)}` as never)
+      }
     >
-      <Image source={{ uri: item.image }} style={styles.categoryImage} resizeMode="cover" />
-      <View style={styles.categoryInfo}>
-        <Text style={styles.categoryName}>{item.name}</Text>
-        <Text style={styles.categorySub}>{item.availableCount} listings available</Text>
-        <View style={styles.viewBtn}>
-          <Text style={styles.viewBtnText}>View All</Text>
-          <Ionicons name="arrow-forward" size={12} color={theme.accentPrimary} />
-        </View>
+      <View style={styles.imageContainer}>
+        <AppImage
+          src={item.image}
+          style={styles.image}
+          fallbackText={item.name?.charAt(0) || "?"}
+        />
       </View>
+      <Text style={styles.cropName} numberOfLines={1}>
+        {item.name}
+      </Text>
     </Pressable>
   );
 
-  return (
-    <SafeAreaView style={styles.screen} edges={["top"]}>
-      <View style={styles.header}>
-        <Pressable style={styles.headerSide} onPress={handleBack} hitSlop={8}>
-          <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Browse Crops</Text>
-        <View style={styles.headerSide} />
-      </View>
+  if (popularCrops.length === 0) return null;
 
-      {/* Search Bar */}
-      <View style={styles.searchContainer}>
-        <Ionicons name="search" size={20} color={theme.textMuted} style={styles.searchIcon} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search crops (e.g. Rice)..."
-          placeholderTextColor={theme.textMuted}
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-        />
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.heading}>Popular Crops</Text>
+        <Pressable
+          style={styles.viewAllBtn}
+          onPress={() => router.push("/(buyer)/(tabs)/crops" as never)}
+        >
+          <Text style={styles.viewAllText}>View All</Text>
+          <Ionicons name="arrow-forward" size={16} color={theme.accentPrimary} />
+        </Pressable>
       </View>
 
       <FlatList
-        data={filteredCategories}
+        data={popularCrops}
         keyExtractor={(item) => item.id}
-        renderItem={renderCategoryCard}
-        contentContainerStyle={styles.list}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Ionicons name="leaf-outline" size={48} color={theme.textMuted} />
-            <Text style={styles.emptyText}>No crops found.</Text>
-          </View>
-        }
+        renderItem={renderCropCard}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.listContent}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    container: {
+      paddingVertical: theme.spacingMd,
+    },
+    header: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingHorizontal: theme.spacingMd,
+      marginBottom: theme.spacingMd,
+    },
+    heading: {
+      color: theme.textPrimary,
+      fontFamily: theme.bold,
+      fontSize: theme.fontLg,
+    },
+    viewAllBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+    },
+    viewAllText: {
+      color: theme.accentPrimary,
+      fontFamily: theme.bold,
+      fontSize: theme.fontSm,
+    },
+    listContent: {
+      paddingHorizontal: theme.spacingMd,
+      gap: theme.spacingLg,
+    },
+    cardWrapper: {
+      alignItems: "center",
+      width: 80,
+    },
+    imageContainer: {
+      width: 80,
+      height: 80,
+      borderRadius: 40,
+      backgroundColor: theme.bgSecondary,
+      marginBottom: theme.spacingSm,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.1,
+      shadowRadius: 6,
+      elevation: 4,
+      borderWidth: 2,
+      borderColor: theme.bgCard,
+    },
+    image: {
+      width: "100%",
+      height: "100%",
+      borderRadius: 40,
+    },
+    cropName: {
+      color: theme.textPrimary,
+      fontFamily: theme.semiBold,
+      fontSize: theme.fontSm,
+      textAlign: "center",
+    },
+  });
+  

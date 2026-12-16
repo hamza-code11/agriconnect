@@ -1,62 +1,136 @@
+// src/features/buyer/farmers/farmer-profile.tsx
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import {
-    Image,
+    ActivityIndicator,
+    FlatList,
     Linking,
-    Modal,
     Pressable,
-    ScrollView,
     Text,
-    TextInput,
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import AppImage from "@/components/ui/app-image";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { usePublicSellCrops } from "@/hooks/usePublicSellCrops";
 import { createFarmerProfileStyles } from "./farmer-profile.styles";
-
-// Mock Data (Quantity add ki hai)
-const FARMER_DATA = {
-  id: "1",
-  name: "Ramesh Kumar",
-  location: "Punjab",
-  phone: "03001234567",
-  image: "https://i.pravatar.cc/150?img=11",
-  crops: [
-    { id: "c1", name: "Wheat", type: "Grain", quantity: "50 qtl", price: "2,200", unit: "qtl", image: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?q=80&w=200&auto=format&fit=crop" },
-    { id: "c2", name: "Rice", type: "Grain", quantity: "30 qtl", price: "2,800", unit: "qtl", image: "https://images.unsplash.com/photo-1586201375761-83865001e31c?q=80&w=200&auto=format&fit=crop" },
-    { id: "c3", name: "Cotton", type: "Fiber", quantity: "20 qtl", price: "7,500", unit: "qtl", image: "https://images.unsplash.com/photo-1596290027316-3c1a0e3d4c1e?q=80&w=200&auto=format&fit=crop" },
-  ],
-};
 
 export default function FarmerProfileScreen() {
   const theme = useAppTheme();
   const styles = useMemo(() => createFarmerProfileStyles(theme), [theme]);
 
-  const [isOfferModalVisible, setIsOfferModalVisible] = useState(false);
-  const [selectedCrop, setSelectedCrop] = useState<typeof FARMER_DATA.crops[0] | null>(null);
-  const [offerPrice, setOfferPrice] = useState("");
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const farmerId = Number(id);
+
+  const { crops, isLoading, error, refetch } = usePublicSellCrops();
+
+  // Filter: this farmer's open listings
+  const farmerCrops = useMemo(
+    () =>
+      crops.filter(
+        (c) => c.farmer?.id === farmerId && c.status === "open"
+      ),
+    [crops, farmerId]
+  );
+
+  // Farmer info from first crop's embedded farmer block
+  const farmer = useMemo(() => {
+    const first = farmerCrops[0] ?? crops.find((c) => c.farmer?.id === farmerId);
+    return first?.farmer ?? null;
+  }, [farmerCrops, crops, farmerId]);
 
   const handleBack = () => {
     if (router.canGoBack()) router.back();
     else router.replace("/(buyer)/all-farmers" as never);
   };
 
-  const handleCall = () => Linking.openURL(`tel:${FARMER_DATA.phone}`);
-  const handleMsg = () => Linking.openURL(`sms:${FARMER_DATA.phone}`);
-
-  const handleOpenOffer = (crop: typeof FARMER_DATA.crops[0]) => {
-    setSelectedCrop(crop);
-    setOfferPrice("");
-    setIsOfferModalVisible(true);
+  const handleCall = () => {
+    if (!farmer?.phone) return;
+    Linking.openURL(`tel:${farmer.phone.replace(/\s+/g, "")}`);
   };
 
-  const handleSendOffer = () => {
-    if (!offerPrice.trim()) return;
-    console.log(`Offer sent: PKR ${offerPrice} for ${selectedCrop?.name}`);
-    setIsOfferModalVisible(false);
+  const handleMsg = () => {
+    if (!farmer?.phone) return;
+    Linking.openURL(`sms:${farmer.phone.replace(/\s+/g, "")}`);
   };
+
+  const handleCropClick = (cropId: number) => {
+    router.push(`/(buyer)/crop-detail?id=${cropId}` as never);
+  };
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={[styles.screen, { justifyContent: "center", alignItems: "center" }]}>
+        <ActivityIndicator size="large" color={theme.accentPrimary} />
+      </SafeAreaView>
+    );
+  }
+
+  if (error || !farmer) {
+    return (
+      <SafeAreaView style={styles.screen}>
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 24, gap: 12 }}>
+          <Text style={{ fontSize: 18, fontFamily: theme.bold, color: theme.textPrimary }}>
+            Farmer not found!
+          </Text>
+          <Pressable onPress={() => refetch()}>
+            <Text style={{ color: theme.accentPrimary, fontFamily: theme.bold }}>Retry</Text>
+          </Pressable>
+          <Pressable onPress={handleBack}>
+            <Text style={{ color: theme.accentPrimary, fontFamily: theme.medium }}>Go Back</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const renderCropCard = ({ item }: { item: typeof farmerCrops[number] }) => (
+    <View style={styles.cropCard}>
+      <Pressable
+        style={{ flexDirection: "row", alignItems: "center", flex: 1 }}
+        onPress={() => handleCropClick(item.id)}
+      >
+        <AppImage
+          src={item.image}
+          style={styles.cropImage}
+          fallbackText={item.crop_name?.charAt(0) || "?"}
+        />
+
+        <View style={styles.cropInfo}>
+          <Text style={styles.cropName} numberOfLines={1}>
+            {item.crop_name}
+          </Text>
+          <Text style={styles.cropType}>{item.crop_type}</Text>
+          <Text style={styles.quantityText}>Quantity: {item.quantity}</Text>
+          {item.negotiable && (
+            <View
+              style={{
+                alignSelf: "flex-start",
+                marginTop: 4,
+                paddingHorizontal: 6,
+                paddingVertical: 2,
+                borderRadius: 6,
+                backgroundColor: theme.successLight,
+              }}
+            >
+              <Text style={{ fontSize: 10, color: theme.success, fontFamily: theme.semiBold }}>
+                Negotiable
+              </Text>
+            </View>
+          )}
+        </View>
+
+        <View style={styles.rightCol}>
+          <Text style={styles.cropPrice}>
+            PKR {Number(item.expected_price).toLocaleString()}
+          </Text>
+          <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+        </View>
+      </Pressable>
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -69,94 +143,55 @@ export default function FarmerProfileScreen() {
         <View style={styles.headerSide} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-        
-        {/* Top: Farmer Info Card */}
-        <View style={styles.profileCard}>
-          <Image source={{ uri: FARMER_DATA.image }} style={styles.avatar} />
-          <View style={styles.infoCol}>
-            <Text style={styles.farmerName}>{FARMER_DATA.name}</Text>
-            <View style={styles.locationRow}>
-              <Ionicons name="location-outline" size={14} color={theme.textMuted} />
-              <Text style={styles.locationText}>{FARMER_DATA.location}</Text>
-            </View>
-            
-            {/* Bade Green Buttons */}
-            <View style={styles.actionBtnsRow}>
-              <Pressable style={styles.actionBtn} onPress={handleCall}>
-                <Ionicons name="call" size={14} color="#FFFFFF" />
-                <Text style={styles.actionBtnText}>Call</Text>
-              </Pressable>
-              <Pressable style={styles.actionBtn} onPress={handleMsg}>
-                <Ionicons name="chatbubble" size={14} color="#FFFFFF" />
-                <Text style={styles.actionBtnText}>Message</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-
-        {/* Bottom: Crops List */}
-        <Text style={styles.sectionTitle}>Listed Crops</Text>
-
-        <View style={styles.list}>
-          {FARMER_DATA.crops.map((crop) => (
-            <View key={crop.id} style={styles.cropCard}>
-              <Image source={{ uri: crop.image }} style={styles.cropImage} resizeMode="cover" />
-              
-              {/* Left: Info */}
-              <View style={styles.cropInfo}>
-                <Text style={styles.cropName}>{crop.name}</Text>
-                <Text style={styles.cropType}>{crop.type}</Text>
-                <Text style={styles.quantityText}>Quantity: {crop.quantity}</Text>
-              </View>
-
-              {/* Right: Price & Button */}
-              <View style={styles.rightCol}>
-                <View style={styles.priceContainer}>
-                  <Text style={styles.cropPrice}>PKR {crop.price}</Text>
-                  <Text style={styles.cropUnit}>per {crop.unit}</Text>
+      <FlatList
+        data={farmerCrops}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={renderCropCard}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 40 }}
+        ListHeaderComponent={
+          <>
+            {/* Farmer Info Card */}
+            <View style={styles.profileCard}>
+              <AppImage
+                src={farmer.avatar}
+                style={styles.avatar}
+                fallbackText={farmer.name?.charAt(0) || "?"}
+              />
+              <View style={styles.infoCol}>
+                <Text style={styles.farmerName}>{farmer.name}</Text>
+                <View style={styles.locationRow}>
+                  <Ionicons name="call-outline" size={14} color={theme.textMuted} />
+                  <Text style={styles.locationText}>{farmer.phone}</Text>
                 </View>
-                
-                <Pressable style={styles.offerBtn} onPress={() => handleOpenOffer(crop)}>
-                  <Text style={styles.offerBtnText}>Send Offer</Text>
-                </Pressable>
+
+                <View style={styles.actionBtnsRow}>
+                  <Pressable style={styles.actionBtn} onPress={handleCall}>
+                    <Ionicons name="call" size={14} color="#FFFFFF" />
+                    <Text style={styles.actionBtnText}>Call</Text>
+                  </Pressable>
+                  <Pressable style={styles.actionBtn} onPress={handleMsg}>
+                    <Ionicons name="chatbubble" size={14} color="#FFFFFF" />
+                    <Text style={styles.actionBtnText}>Message</Text>
+                  </Pressable>
+                </View>
               </View>
             </View>
-          ))}
-        </View>
 
-      </ScrollView>
-
-      {/* Offer Modal */}
-      <Modal visible={isOfferModalVisible} transparent animationType="fade" onRequestClose={() => setIsOfferModalVisible(false)}>
-        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center", padding: theme.spacingMd }}>
-          <View style={{ width: "100%", backgroundColor: theme.bgCard, borderRadius: theme.radiusXl, padding: theme.spacingLg, alignItems: "center" }}>
-            <Text style={{ color: theme.textPrimary, fontFamily: theme.bold, fontSize: theme.fontLg, marginBottom: 4 }}>Send Your Offer</Text>
-            <Text style={{ color: theme.textSecondary, fontFamily: theme.regular, fontSize: theme.fontSm, marginBottom: theme.spacingLg, textAlign: "center" }}>
-              Enter your price for {selectedCrop?.name}
+            <Text style={styles.sectionTitle}>
+              Listed Crops ({farmerCrops.length})
             </Text>
-            <TextInput
-              style={{ width: "100%", backgroundColor: theme.bgInput, borderRadius: theme.radiusMd, padding: theme.spacingMd, color: theme.textPrimary, fontFamily: theme.bold, fontSize: theme.fontXl, textAlign: "center", borderWidth: 1, borderColor: theme.borderColor, marginBottom: theme.spacingLg }}
-              placeholder="e.g. 2000"
-              placeholderTextColor={theme.textMuted}
-              keyboardType="numeric"
-              value={offerPrice}
-              onChangeText={setOfferPrice}
-            />
-            <View style={{ flexDirection: "row", gap: theme.spacingMd, width: "100%" }}>
-              <Pressable style={{ flex: 1, paddingVertical: theme.spacingSm, backgroundColor: theme.bgSecondary, borderRadius: theme.radiusMd, alignItems: "center" }} onPress={() => setIsOfferModalVisible(false)}>
-                <Text style={{ color: theme.textPrimary, fontFamily: theme.semiBold }}>Cancel</Text>
-              </Pressable>
-              <Pressable style={{ flex: 1, paddingVertical: theme.spacingSm, backgroundColor: theme.accentPrimary, borderRadius: theme.radiusMd, alignItems: "center" }} onPress={handleSendOffer}>
-                <Text style={{ color: "#FFFFFF", fontFamily: theme.bold }}>Submit</Text>
-              </Pressable>
-            </View>
+          </>
+        }
+        ListEmptyComponent={
+          <View style={{ alignItems: "center", marginTop: 40, gap: 8 }}>
+            <Ionicons name="leaf-outline" size={48} color={theme.textMuted} />
+            <Text style={{ color: theme.textSecondary, fontFamily: theme.medium }}>
+              No open listings from this farmer.
+            </Text>
           </View>
-        </View>
-      </Modal>
-
+        }
+      />
     </SafeAreaView>
   );
 }
-
-

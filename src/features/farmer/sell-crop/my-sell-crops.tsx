@@ -1,32 +1,77 @@
-// src/features/farmer/sell-crop/my-sell-crops.tsx
 import { Ionicons } from "@expo/vector-icons";
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
-import { FlatList, Image, Pressable, Text, View } from "react-native";
+import { router } from "expo-router";
+import { useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { centralSellCrops } from "@/data/mockSellCrops";
+import AppImage from "@/components/ui/app-image";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { useSellCrops } from "@/hooks/useSellCrops";
 import { createMySellCropsStyles } from "./my-sell-crops.styles";
+
+type FilterType = "all" | "open" | "sold" | "closed";
 
 export default function MySellCropsScreen() {
   const theme = useAppTheme();
   const styles = useMemo(() => createMySellCropsStyles(theme), [theme]);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [filter, setFilter] = useState<FilterType>("all");
 
-  useFocusEffect(
-    useCallback(() => {
-      setRefreshKey((prev) => prev + 1);
-    }, [])
-  );
+  const { crops, isLoading, refetch } = useSellCrops();
 
   const handleBack = () => {
     if (router.canGoBack()) router.back();
     else router.replace("/(farmer)" as never);
   };
 
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await refetch();
+    setIsRefreshing(false);
+  };
+
+  // 🔥 Filtered crops based on tab
+  const filteredCrops = useMemo(() => {
+    if (filter === "all") return crops;
+    return crops.filter((c: any) => c.status === filter);
+  }, [crops, filter]);
+
+  // Counts for tabs
+  const openCount = crops.filter((c: any) => c.status === "open").length;
+  const soldCount = crops.filter((c: any) => c.status === "sold").length;
+  const closedCount = crops.filter((c: any) => c.status === "closed").length;
+
+  const getStatusStyle = (status: string) => {
+    if (status === "open") return { bg: theme.successLight, text: theme.success };
+    if (status === "sold") return { bg: theme.warningLight, text: theme.warning };
+    return { bg: theme.dangerLight, text: theme.danger };
+  };
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={[styles.screen, { justifyContent: "center", alignItems: "center" }]}>
+        <ActivityIndicator size="large" color={theme.accentPrimary} />
+      </SafeAreaView>
+    );
+  }
+
+  const TABS: { key: FilterType; label: string; count: number }[] = [
+    { key: "all", label: "All", count: crops.length },
+    { key: "open", label: "Open", count: openCount },
+    { key: "sold", label: "Sold", count: soldCount },
+    { key: "closed", label: "Closed", count: closedCount },
+  ];
+
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
+      {/* Header */}
       <View style={styles.header}>
         <Pressable style={styles.headerSide} onPress={handleBack} hitSlop={8}>
           <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
@@ -35,81 +80,155 @@ export default function MySellCropsScreen() {
         <View style={styles.headerSide} />
       </View>
 
+      {/* 🔥 Filter Tabs */}
+      <View
+        style={{
+          flexDirection: "row",
+          gap: 8,
+          paddingHorizontal: theme.spacingMd,
+          paddingVertical: theme.spacingSm,
+        }}
+      >
+        {TABS.map((tab) => {
+          const isActive = filter === tab.key;
+          return (
+            <Pressable
+              key={tab.key}
+              style={{
+                flex: 1,
+                paddingVertical: 8,
+                borderRadius: theme.radiusFull,
+                alignItems: "center",
+                justifyContent: "center",
+                borderWidth: 1,
+                borderColor: isActive ? theme.accentPrimary : theme.borderColor,
+                backgroundColor: isActive ? theme.accentPrimary : theme.bgCard,
+              }}
+              onPress={() => setFilter(tab.key)}
+            >
+              <Text
+                style={{
+                  color: isActive ? "#FFFFFF" : theme.textSecondary,
+                  fontFamily: isActive ? theme.bold : theme.medium,
+                  fontSize: 12,
+                }}
+              >
+                {tab.label} ({tab.count})
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
       <FlatList
-        data={centralSellCrops}
-        keyExtractor={(item) => item.id.toString()}
+        data={filteredCrops}
+        keyExtractor={(item: any) => item.id.toString()}
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => (
-          <Pressable 
-            style={({ pressed }) => [styles.card, pressed && { opacity: 0.7 }]}
-            onPress={() => router.push(`/sell-crop-details?id=${item.id}`)}
-          >
-            <View style={styles.cardRow}>
-              <View style={styles.imageContainer}>
-                <Image source={{ uri: item.image }} style={styles.cardImage} resizeMode="cover" />
-              </View>
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={handleRefresh}
+            colors={[theme.accentPrimary]}
+            tintColor={theme.accentPrimary}
+          />
+        }
+        renderItem={({ item }: any) => {
+          const statusStyle = getStatusStyle(item.status);
+          const statusLabel =
+            item.status === "open" ? "Open" : item.status === "sold" ? "Sold" : "Closed";
 
-              <View style={styles.detailsCol}>
-                {/* 👇 EDIT ICON ADDED HERE 👇 */}
-                <View style={styles.topRow}>
-                  <Text style={styles.cropName} numberOfLines={1}>{item.cropName}</Text>
-                  
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <View style={[styles.statusBadge, item.status === "Open" ? styles.badgeOpen : styles.badgeClosed]}>
-                      <Text style={[styles.statusText, item.status === "Open" ? styles.textOpen : styles.textClosed]}>
-                        {item.status}
-                      </Text>
+          return (
+            <Pressable
+              style={({ pressed }) => [styles.card, pressed && { opacity: 0.7 }]}
+              onPress={() => router.push(`/(farmer)/sell-crop-details?id=${item.id}` as never)}
+            >
+              <View style={styles.cardRow}>
+                <View style={styles.imageContainer}>
+                  <AppImage
+                    src={item.image}
+                    style={styles.cardImage}
+                    fallbackText={item.crop_name?.charAt(0) || "?"}
+                  />
+                </View>
+
+                <View style={styles.detailsCol}>
+                  <View style={styles.topRow}>
+                    <Text style={styles.cropName} numberOfLines={1}>
+                      {item.crop_name}
+                    </Text>
+
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                      <View
+                        style={[
+                          styles.statusBadge,
+                          { backgroundColor: statusStyle.bg },
+                        ]}
+                      >
+                        <Text style={[styles.statusText, { color: statusStyle.text }]}>
+                          {statusLabel}
+                        </Text>
+                      </View>
+                      <Pressable
+                        hitSlop={10}
+                        onPress={(e) => {
+                          e.stopPropagation();
+                          router.push(`/(farmer)/edit-sell-crop?id=${item.id}` as never);
+                        }}
+                      >
+                        <Ionicons name="pencil" size={16} color={theme.accentPrimary} />
+                      </Pressable>
                     </View>
-                    <Pressable 
-                      hitSlop={10}
-                      onPress={(e) => {
-                        e.stopPropagation(); // Taake card ka main click na chale
-                        router.push(`/edit-sell-crop?id=${item.id}`);
-                      }}
-                    >
-                      <Ionicons name="pencil" size={16} color={theme.accentPrimary} />
-                    </Pressable>
+                  </View>
+
+                  <View style={styles.infoRow}>
+                    <Ionicons name="leaf-outline" size={12} color={theme.textSecondary} />
+                    <Text style={styles.infoText}>{item.crop_type}</Text>
+                  </View>
+
+                  <View style={styles.infoRow}>
+                    <Ionicons name="scale-outline" size={12} color={theme.textSecondary} />
+                    <Text style={styles.infoText}>{item.quantity}</Text>
+                  </View>
+
+                  <View style={styles.priceRow}>
+                    <Text style={styles.priceText}>
+                      PKR {Number(item.expected_price).toLocaleString()}
+                    </Text>
+                    <Text style={styles.priceUnit}>/ Maund</Text>
                   </View>
                 </View>
+              </View>
 
-                <View style={styles.infoRow}>
-                  <Ionicons name="leaf-outline" size={12} color={theme.textSecondary} />
-                  <Text style={styles.infoText}>{item.cropType}</Text>
-                </View>
-
-                <View style={styles.infoRow}>
-                  <Ionicons name="scale-outline" size={12} color={theme.textSecondary} />
-                  <Text style={styles.infoText}>{item.quantity}</Text>
-                </View>
-
-                <View style={styles.priceRow}>
-                  <Text style={styles.priceText}>PKR {item.expectedPrice}</Text>
-                  <Text style={styles.priceUnit}>/ Maund</Text>
+              <View style={styles.cardFooter}>
+                <Text style={styles.postedOn}>{item.created_at}</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  {item.negotiable && (
+                    <View style={styles.offerCountBadge}>
+                      <Ionicons name="pricetags-outline" size={12} color={theme.accentPrimary} />
+                      <Text style={styles.offerCountText}>Negotiable</Text>
+                    </View>
+                  )}
+                  <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
                 </View>
               </View>
-            </View>
-
-            <View style={styles.cardFooter}>
-              <Text style={styles.postedOn}>{item.postedOn}</Text>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <View style={styles.offerCountBadge}>
-                  <Ionicons name="pricetags-outline" size={12} color={theme.accentPrimary} />
-                  <Text style={styles.offerCountText}>{item.offers.length} Offers</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
-              </View>
-            </View>
-          </Pressable>
-        )}
+            </Pressable>
+          );
+        }}
         ListEmptyComponent={
           <View style={styles.empty}>
             <View style={styles.emptyIcon}>
               <Ionicons name="leaf-outline" size={30} color={theme.accentPrimary} />
             </View>
-            <Text style={styles.emptyTitle}>No crops listed yet</Text>
+            <Text style={styles.emptyTitle}>
+              {filter === "all"
+                ? "No crops listed yet"
+                : `No ${filter} crops`}
+            </Text>
             <Text style={styles.emptyText}>
-              List your crop for sale to receive offers from buyers.
+              {filter === "all"
+                ? "List your crop for sale to receive offers from buyers."
+                : `You don't have any ${filter} crops right now.`}
             </Text>
           </View>
         }
@@ -118,7 +237,7 @@ export default function MySellCropsScreen() {
       <View style={styles.footer}>
         <Pressable
           style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-          onPress={() => router.push("/add-sell-crop")} 
+          onPress={() => router.push("/(farmer)/add-sell-crop" as never)}
         >
           <Ionicons name="add" size={20} color="#FFFFFF" />
           <Text style={styles.buttonText}>List New Crop</Text>
@@ -127,3 +246,4 @@ export default function MySellCropsScreen() {
     </SafeAreaView>
   );
 }
+

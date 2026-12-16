@@ -1,9 +1,10 @@
 // src/context/AuthContext.tsx
-import React, { createContext, useContext, useEffect, useState } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { router } from "expo-router";
 import { authService } from "@/services/auth.service";
 import type { User } from "@/types/user";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Notifications from "expo-notifications";
+import { router } from "expo-router";
+import React, { createContext, useContext, useEffect, useState } from "react";
 
 type AuthContextType = {
   user: User | null;
@@ -18,6 +19,37 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+
+
+
+  useEffect(() => {
+  const handleSuspension = async (notification: Notifications.Notification) => {
+    const data = notification.request.content.data;
+
+    if (data?.type === "account_status" && data?.is_active === false) {
+      await AsyncStorage.removeItem("auth_token");
+      await AsyncStorage.removeItem("auth_user");
+
+      setUser(null);
+      router.replace("/(auth)/login");
+    }
+  };
+
+  const receivedListener =
+    Notifications.addNotificationReceivedListener(handleSuspension);
+
+  const responseListener =
+    Notifications.addNotificationResponseReceivedListener((response) => {
+      void handleSuspension(response.notification);
+    });
+
+  return () => {
+    receivedListener.remove();
+    responseListener.remove();
+  };
+}, []);
+
+
 
   useEffect(() => {
     const loadStorageData = async () => {

@@ -11,6 +11,7 @@ export default function LabourLayout() {
       <Stack.Screen name="set-availability" />
       <Stack.Screen name="notifications" />
       <Stack.Screen name="edit-profile" />
+      <Stack.Screen name="job-details" />
     </Stack>
   );
 }

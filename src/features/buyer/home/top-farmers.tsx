@@ -1,51 +1,87 @@
+// src/features/buyer/home/top-farmers.tsx  (adjust path if different)
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useMemo } from "react";
-import { FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
+import AppImage from "@/components/ui/app-image";
 import type { Theme } from "@/constants/theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { usePublicSellCrops } from "@/hooks/usePublicSellCrops";
 
-const TOP_FARMERS = [
-  { id: "1", name: "Ramesh Kumar", location: "Punjab", image: "https://i.pravatar.cc/150?img=11", isVerified: true },
-  { id: "2", name: "Ali Ahmed", location: "Sindh", image: "https://i.pravatar.cc/150?img=12", isVerified: true },
-  { id: "3", name: "Gurpreet Singh", location: "Punjab", image: "https://i.pravatar.cc/150?img=13", isVerified: false },
-];
+type FarmerItem = {
+  id: number;
+  name: string;
+  phone: string;
+  avatar: string | null;
+  openListings: number;
+};
 
 export default function TopFarmers() {
   const theme = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
-  const renderFarmerItem = ({ item }: { item: typeof TOP_FARMERS[0] }) => (
+  const { crops } = usePublicSellCrops();
+
+  // Build farmers from open sell-crop listings → top 3
+  const topFarmers = useMemo<FarmerItem[]>(() => {
+    const map = new Map<number, FarmerItem>();
+
+    for (const c of crops) {
+      if (c.status !== "open") continue;
+      if (!c.farmer) continue;
+
+      const f = c.farmer;
+      const existing = map.get(f.id);
+      if (existing) {
+        existing.openListings += 1;
+      } else {
+        map.set(f.id, {
+          id: f.id,
+          name: f.name,
+          phone: f.phone,
+          avatar: f.avatar,
+          openListings: 1,
+        });
+      }
+    }
+
+    return Array.from(map.values())
+      .sort((a, b) => b.openListings - a.openListings)
+      .slice(0, 3);
+  }, [crops]);
+
+  const renderFarmerItem = ({ item }: { item: FarmerItem }) => (
     <Pressable
       style={styles.farmerItem}
       onPress={() => router.push(`/(buyer)/farmer-profile?id=${item.id}` as never)}
     >
-      {/* Left Side: Image */}
       <View style={styles.imageContainer}>
-        <Image source={{ uri: item.image }} style={styles.image} resizeMode="cover" />
-        {item.isVerified && (
-          <View style={styles.verifiedBadge}>
-            <Ionicons name="checkmark" size={10} color="#FFFFFF" />
-          </View>
-        )}
+        <AppImage
+          src={item.avatar}
+          style={styles.image}
+          fallbackText={item.name?.charAt(0) || "?"}
+        />
       </View>
 
-      {/* Middle: Name & Location */}
       <View style={styles.infoContainer}>
         <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
         <View style={styles.locationRow}>
-          <Ionicons name="location-outline" size={12} color={theme.textMuted} />
-          <Text style={styles.locationText}>{item.location}</Text>
+          <Ionicons name="leaf-outline" size={12} color={theme.accentPrimary} />
+          <Text style={styles.locationText}>
+            {item.openListings} open listing{item.openListings !== 1 ? "s" : ""}
+          </Text>
         </View>
       </View>
 
-      {/* Right Side: Arrow Only (No Rating) */}
       <View style={styles.rightSection}>
         <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
       </View>
     </Pressable>
   );
+
+  // Hide the whole section if no farmers with open listings
+  if (topFarmers.length === 0) return null;
 
   return (
     <View style={styles.container}>
@@ -62,8 +98,8 @@ export default function TopFarmers() {
         </View>
 
         <FlatList
-          data={TOP_FARMERS}
-          keyExtractor={(item) => item.id}
+          data={topFarmers}
+          keyExtractor={(item) => String(item.id)}
           renderItem={renderFarmerItem}
           scrollEnabled={false}
           contentContainerStyle={styles.listContent}
@@ -80,7 +116,7 @@ const createStyles = (theme: Theme) =>
       paddingBottom: theme.spacingMd,
     },
     mainCard: {
-      backgroundColor: theme.bgCard, 
+      backgroundColor: theme.bgCard,
       borderRadius: theme.radiusLg,
       paddingVertical: theme.spacingMd,
       borderWidth: 1,
@@ -129,21 +165,6 @@ const createStyles = (theme: Theme) =>
       width: "100%",
       height: "100%",
       borderRadius: 24,
-      borderWidth: 2,
-      borderColor: theme.bgCard,
-    },
-    verifiedBadge: {
-      position: "absolute",
-      bottom: 0,
-      right: 0,
-      backgroundColor: "#1DA1F2",
-      width: 14,
-      height: 14,
-      borderRadius: 7,
-      alignItems: "center",
-      justifyContent: "center",
-      borderWidth: 1.5,
-      borderColor: theme.bgCard,
     },
     infoContainer: {
       flex: 1,
@@ -169,6 +190,4 @@ const createStyles = (theme: Theme) =>
       alignItems: "center",
     },
   });
-
-
-
+  

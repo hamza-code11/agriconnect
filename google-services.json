@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "174581193299",
+    "project_id": "project-3486b",
+    "storage_bucket": "project-3486b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:174581193299:android:4e5a23ebf6522a8296c4a6",
+        "android_client_info": {
+          "package_name": "com.shaikhhamza.agriconnect"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCSrLML2Ri4Jf1jSH07iJ3IAUIIX406L9Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,127 +1,222 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router, useLocalSearchParams } from "expo-router"; // 👈 useLocalSearchParams import kiya
-import { useEffect, useMemo, useState } from "react"; // 👈 useEffect import kiya
-import { FlatList, Image, Modal, Pressable, Switch, Text, TextInput, View } from "react-native";
+import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
+import { useQueryClient } from "@tanstack/react-query";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Modal,
+  Platform,
+  Pressable,
+  Switch,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import AppImage from "@/components/ui/app-image";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { useMachineries } from "@/hooks/useMachineries";
+import { bookingService } from "@/services/booking.service";
 import { createMyMachineryStyles } from "./my-machinery.styles";
-
-// Mock Data
-const INITIAL_MACHINERY = [
-  // ... (Aapka mock data same rahega)
-  {
-    id: "1",
-    name: "John Deere Tractor",
-    type: "Tractor",
-    location: "Chak 45, Punjab",
-    pricePerDay: 5000,
-    image: "https://images.unsplash.com/photo-1592982537447-6f2a6a0c7c1c?q=80&w=400&auto=format&fit=crop",
-    isAvailable: true,
-    bookedDays: 0,
-  },
-  {
-    id: "2",
-    name: "Rotavator 6ft",
-    type: "Rotavator",
-    location: "Chak 45, Punjab",
-    pricePerDay: 1500,
-    image: "https://images.unsplash.com/photo-1589923188900-85dae523342b?q=80&w=400&auto=format&fit=crop",
-    isAvailable: false,
-    bookedDays: 5,
-  },
-  {
-    id: "3",
-    name: "Combine Harvester",
-    type: "Harvester",
-    location: "Village Khera",
-    pricePerDay: 12000,
-    image: "https://images.unsplash.com/photo-1592982537447-6f2a6a0c7c1c?q=80&w=400&auto=format&fit=crop",
-    isAvailable: false,
-    bookedDays: 2,
-  },
-];
 
 type TabType = "available" | "booked";
 
 export default function MyMachineryScreen() {
   const theme = useAppTheme();
   const styles = useMemo(() => createMyMachineryStyles(theme), [theme]);
-  
-  // 👇 URL se tab read kar rahe hain
+  const queryClient = useQueryClient();
+
   const params = useLocalSearchParams();
-  
-  const [machineryList, setMachineryList] = useState(INITIAL_MACHINERY);
+
   const [activeTab, setActiveTab] = useState<TabType>(
-    params.tab === "booked" ? "booked" : "available" // Initial state URL se
+    params.tab === "booked" ? "booked" : "available"
   );
 
-  const [isModalVisible, setIsModalVisible] = useState(false);
-  const [selectedMachineId, setSelectedMachineId] = useState<string | null>(null);
-  const [daysInput, setDaysInput] = useState("");
+  const {
+    machineries,
+    isLoading,
+    updateMachinery,
+    isUpdating,
+    deleteMachinery,
+    releaseBooking,
+  } = useMachineries();
 
-  // 👇 Agar URL change ho (same screen par), toh tab update ho jaye
+  // Modal States
+  const [isModalVisible, setIsModalVisible] = useState(false);
+  const [selectedMachineId, setSelectedMachineId] = useState<number | null>(null);
+
+  // Step 1: Code Verification
+  const [codeInput, setCodeInput] = useState("");
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [verifiedData, setVerifiedData] = useState<any>(null);
+
+  // Step 2: Booking Details
+  const [startDate, setStartDate] = useState("");
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [daysInput, setDaysInput] = useState("");
+  const [isConfirming, setIsConfirming] = useState(false);
+
   useEffect(() => {
-    if (params.tab === "booked") {
-      setActiveTab("booked");
-    } else if (params.tab === "available") {
-      setActiveTab("available");
-    }
+    if (params.tab === "booked") setActiveTab("booked");
+    else if (params.tab === "available") setActiveTab("available");
   }, [params.tab]);
 
-  const filteredMachinery = machineryList.filter((item) =>
-    activeTab === "available" ? item.isAvailable : !item.isAvailable
-  );
+  const filteredMachineries = useMemo(() => {
+    return machineries.filter((m: any) =>
+      activeTab === "available" ? m.status === "available" : m.status === "booked"
+    );
+  }, [machineries, activeTab]);
 
   const handleBack = () => {
     if (router.canGoBack()) router.back();
     else router.replace("/(machinery)/(tabs)" as never);
   };
 
-  const handleToggleAvailability = (machineId: string, currentStatus: boolean) => {
-    if (currentStatus) {
-      setSelectedMachineId(machineId);
+  const formatLocalDate = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+
+  const onDateChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
+    setShowDatePicker(Platform.OS === "ios");
+    if (selectedDate) {
+      setStartDate(formatLocalDate(selectedDate));
+    }
+  };
+
+  const handleToggleAvailability = async (machine: any) => {
+    if (machine.status === "available") {
+      setSelectedMachineId(machine.id);
+      setCodeInput("");
+      setVerifiedData(null);
+      setStartDate("");
       setDaysInput("");
       setIsModalVisible(true);
     } else {
-      setMachineryList((prev) =>
-        prev.map((m) =>
-          m.id === machineId ? { ...m, isAvailable: true, bookedDays: 0 } : m
-        )
+      Alert.alert(
+        "Release Machinery?",
+        "This will cancel the active booking and mark the machinery as available.",
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Release",
+            style: "destructive",
+            onPress: async () => {
+              try {
+                await releaseBooking(machine.id);
+              } catch (e) {}
+            },
+          },
+        ]
       );
     }
   };
 
-  const handleSaveBooking = () => {
-    if (!daysInput.trim() || isNaN(Number(daysInput))) return;
-    
-    setMachineryList((prev) =>
-      prev.map((m) =>
-        m.id === selectedMachineId
-          ? { ...m, isAvailable: false, bookedDays: Number(daysInput) }
-          : m
-      )
-    );
-    setIsModalVisible(false);
+  // 🔥 FIX 1: Verify karo ke code is selected machine ka hai
+  const handleVerifyCode = async () => {
+    if (!codeInput.trim()) {
+      Alert.alert("Error", "Please enter the booking code.");
+      return;
+    }
+
+    setIsVerifying(true);
+    try {
+      const data = await bookingService.verifyCode(codeInput);
+      
+      // 🔥 Check: Kya ye code is machine ka hai?
+      if (data.machinery.id !== selectedMachineId) {
+        Alert.alert(
+          "Wrong Machine", 
+          "This code is for a different machine. Please toggle ON the correct machine."
+        );
+        setIsVerifying(false);
+        return;
+      }
+      
+      setVerifiedData(data);
+    } catch (err: any) {
+      Alert.alert("Error", err.response?.data?.message || "Invalid booking code.");
+    } finally {
+      setIsVerifying(false);
+    }
   };
 
-  const renderMachineryCard = ({ item }: { item: typeof INITIAL_MACHINERY[0] }) => (
-    // ... (Aapka card UI same rahega)
+  // 🔥 FIX 2: Booking confirm hone par React Query invalidate karo
+  const handleConfirmBooking = async () => {
+    if (!startDate) {
+      Alert.alert("Error", "Please select start date.");
+      return;
+    }
+    if (!daysInput.trim() || isNaN(Number(daysInput)) || Number(daysInput) < 1) {
+      Alert.alert("Error", "Please enter valid number of days.");
+      return;
+    }
+
+    setIsConfirming(true);
+    try {
+      await bookingService.createBooking({
+        code: codeInput,
+        start_date: startDate,
+        total_days: Number(daysInput),
+      });
+
+      Alert.alert("Success", "Booking confirmed successfully!");
+      setIsModalVisible(false);
+      
+      // 🔥 Yahan React Query invalidate karo — ye masla fix karega
+      queryClient.invalidateQueries({ queryKey: ["machineries"] });
+      queryClient.invalidateQueries({ queryKey: ["machinery-details"] });
+      
+    } catch (err: any) {
+      Alert.alert("Error", err.response?.data?.message || "Failed to confirm booking.");
+    } finally {
+      setIsConfirming(false);
+    }
+  };
+
+  const handleDelete = (id: number, name: string) => {
+    Alert.alert(
+      "Delete Machinery",
+      `Are you sure you want to delete "${name}"?`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deleteMachinery(id);
+            } catch (e) {}
+          },
+        },
+      ]
+    );
+  };
+
+  const renderMachineryCard = ({ item }: any) => (
     <Pressable
       style={styles.card}
       onPress={() => router.push(`/(machinery)/machinery-details?id=${item.id}` as never)}
     >
       <View style={styles.cardRow}>
         <View style={styles.imageContainer}>
-          <Image source={{ uri: item.image }} style={styles.cardImage} resizeMode="cover" />
+          <AppImage
+            src={item.image}
+            style={styles.cardImage}
+            fallbackText={item.name.charAt(0)}
+          />
         </View>
 
         <View style={styles.detailsCol}>
           <View style={styles.topRow}>
             <Text style={styles.machineName}>{item.name}</Text>
-            <View style={styles.typeBadge}>
-              <Text style={styles.typeText}>{item.type}</Text>
-            </View>
           </View>
 
           <View style={styles.locationRow}>
@@ -130,7 +225,7 @@ export default function MyMachineryScreen() {
           </View>
 
           <View style={styles.priceRow}>
-            <Text style={styles.priceText}>PKR {item.pricePerDay.toLocaleString()}</Text>
+            <Text style={styles.priceText}>PKR {Number(item.price_per_day).toLocaleString()}</Text>
             <Text style={styles.priceUnit}>/ day</Text>
           </View>
         </View>
@@ -141,16 +236,19 @@ export default function MyMachineryScreen() {
           <Text
             style={[
               styles.statusText,
-              { color: item.isAvailable ? theme.success : theme.warning },
+              { color: item.status === "available" ? theme.success : theme.warning },
             ]}
           >
-            {item.isAvailable ? "Available" : `Booked (${item.bookedDays} Days)`}
+            {item.status === "available"
+              ? "Available"
+              : `Booked (${item.booked_days} Days)`}
           </Text>
           <Switch
-            value={!item.isAvailable}
-            onValueChange={() => handleToggleAvailability(item.id, item.isAvailable)}
+            value={item.status === "booked"}
+            onValueChange={() => handleToggleAvailability(item)}
             trackColor={{ false: theme.borderColor, true: theme.warning }}
             thumbColor={theme.textOnImage}
+            disabled={isUpdating}
           />
         </View>
 
@@ -163,7 +261,7 @@ export default function MyMachineryScreen() {
           </Pressable>
           <Pressable
             style={styles.deleteBtn}
-            onPress={() => console.log("Delete machinery:", item.id)}
+            onPress={() => handleDelete(item.id, item.name)}
           >
             <Text style={styles.deleteBtnText}>Remove</Text>
           </Pressable>
@@ -201,19 +299,25 @@ export default function MyMachineryScreen() {
         </Pressable>
       </View>
 
-      <FlatList
-        data={filteredMachinery}
-        keyExtractor={(item) => item.id}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContent}
-        renderItem={renderMachineryCard}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Ionicons name="construct-outline" size={48} color={theme.textMuted} />
-            <Text style={styles.emptyText}>No {activeTab} machinery found.</Text>
-          </View>
-        }
-      />
+      {isLoading ? (
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+          <ActivityIndicator size="large" color={theme.accentPrimary} />
+        </View>
+      ) : (
+        <FlatList
+          data={filteredMachineries}
+          keyExtractor={(item) => item.id.toString()}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.listContent}
+          renderItem={renderMachineryCard}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Ionicons name="construct-outline" size={48} color={theme.textMuted} />
+              <Text style={styles.emptyText}>No {activeTab} machinery found.</Text>
+            </View>
+          }
+        />
+      )}
 
       <Pressable
         style={styles.addBtn}
@@ -230,39 +334,143 @@ export default function MyMachineryScreen() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContainer}>
-            <Text style={styles.modalTitle}>Mark as Booked</Text>
-            <Text style={styles.modalSubtitle}>
-              For how many days is this machinery booked?
-            </Text>
+            {!verifiedData && (
+              <>
+                <Text style={styles.modalTitle}>Verify Booking Code</Text>
+                <Text style={styles.modalSubtitle}>
+                  Ask farmer for their booking code
+                </Text>
 
-            <TextInput
-              style={styles.modalInput}
-              placeholder="e.g. 5"
-              placeholderTextColor={theme.textMuted}
-              keyboardType="numeric"
-              value={daysInput}
-              onChangeText={setDaysInput}
-              autoFocus
-            />
+                <TextInput
+                  style={styles.modalInput}
+                  placeholder="e.g. AGR-82541"
+                  placeholderTextColor={theme.textMuted}
+                  value={codeInput}
+                  onChangeText={setCodeInput}
+                  autoCapitalize="characters"
+                  autoFocus
+                />
 
-            <View style={styles.modalBtnRow}>
-              <Pressable
-                style={[styles.modalBtn, styles.modalBtnCancel]}
-                onPress={() => setIsModalVisible(false)}
-              >
-                <Text style={styles.modalBtnTextCancel}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.modalBtn, styles.modalBtnSubmit]}
-                onPress={handleSaveBooking}
-              >
-                <Text style={styles.modalBtnTextSubmit}>Save</Text>
-              </Pressable>
-            </View>
+                <View style={styles.modalBtnRow}>
+                  <Pressable
+                    style={[styles.modalBtn, styles.modalBtnCancel]}
+                    onPress={() => setIsModalVisible(false)}
+                  >
+                    <Text style={styles.modalBtnTextCancel}>Cancel</Text>
+                  </Pressable>
+                  <Pressable
+                    style={[styles.modalBtn, styles.modalBtnSubmit]}
+                    onPress={handleVerifyCode}
+                    disabled={isVerifying}
+                  >
+                    {isVerifying ? (
+                      <ActivityIndicator color="#fff" size="small" />
+                    ) : (
+                      <Text style={styles.modalBtnTextSubmit}>Verify</Text>
+                    )}
+                  </Pressable>
+                </View>
+              </>
+            )}
+
+            {verifiedData && (
+              <>
+                <View style={{ alignItems: "center", marginBottom: 16 }}>
+                  <Ionicons name="checkmark-circle" size={40} color={theme.success} />
+                  <Text style={[styles.modalTitle, { marginTop: 8 }]}>Code Verified!</Text>
+                </View>
+
+                <View
+                  style={{
+                    backgroundColor: theme.bgSecondary,
+                    padding: 12,
+                    borderRadius: 8,
+                    marginBottom: 16,
+                    gap: 4,
+                  }}
+                >
+                  <Text style={{ fontSize: 12, color: theme.textSecondary }}>Farmer</Text>
+                  <Text style={{ fontSize: 16, fontFamily: theme.bold, color: theme.textPrimary }}>
+                    {verifiedData.farmer.name}
+                  </Text>
+                  <Text style={{ fontSize: 13, color: theme.textSecondary }}>
+                    📞 {verifiedData.farmer.phone}
+                  </Text>
+                  <Text style={{ fontSize: 13, color: theme.textSecondary }}>
+                    🚜 {verifiedData.machinery.name}
+                  </Text>
+                </View>
+
+                <Text style={[styles.modalSubtitle, { textAlign: "left", marginBottom: 4 }]}>
+                  Start Date
+                </Text>
+                <TouchableOpacity
+                  style={[
+                    styles.modalInput,
+                    { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+                  ]}
+                  onPress={() => setShowDatePicker(true)}
+                >
+                  <Text style={{ color: startDate ? theme.textPrimary : theme.textMuted }}>
+                    {startDate || "Select Start Date"}
+                  </Text>
+                  <Ionicons name="calendar-outline" size={20} color={theme.textMuted} />
+                </TouchableOpacity>
+
+                {showDatePicker && (
+                  <DateTimePicker
+                    value={startDate ? new Date(startDate) : new Date()}
+                    mode="date"
+                    display={Platform.OS === "ios" ? "spinner" : "default"}
+                    onChange={onDateChange}
+                    minimumDate={new Date()}
+                  />
+                )}
+
+                <Text
+                  style={[
+                    styles.modalSubtitle,
+                    { textAlign: "left", marginBottom: 4, marginTop: 12 },
+                  ]}
+                >
+                  Number of Days
+                </Text>
+                <TextInput
+                  style={styles.modalInput}
+                  placeholder="e.g. 5"
+                  placeholderTextColor={theme.textMuted}
+                  keyboardType="numeric"
+                  value={daysInput}
+                  onChangeText={setDaysInput}
+                />
+
+                <View style={styles.modalBtnRow}>
+                  <Pressable
+                    style={[styles.modalBtn, styles.modalBtnCancel]}
+                    onPress={() => {
+                      setVerifiedData(null);
+                      setCodeInput("");
+                    }}
+                  >
+                    <Text style={styles.modalBtnTextCancel}>Back</Text>
+                  </Pressable>
+                  <Pressable
+                    style={[styles.modalBtn, styles.modalBtnSubmit]}
+                    onPress={handleConfirmBooking}
+                    disabled={isConfirming}
+                  >
+                    {isConfirming ? (
+                      <ActivityIndicator color="#fff" size="small" />
+                    ) : (
+                      <Text style={styles.modalBtnTextSubmit}>Confirm</Text>
+                    )}
+                  </Pressable>
+                </View>
+              </>
+            )}
           </View>
         </View>
       </Modal>
-
     </SafeAreaView>
   );
 }

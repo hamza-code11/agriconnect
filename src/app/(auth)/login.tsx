@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { saveDeviceToken } from "@/services/notification.service";
 import { useAuth } from "@/context/AuthContext";
 import { createAuthStyles } from "@/features/auth/auth.styles";
 import AuthHeader from "@/features/auth/components/auth-header";
@@ -46,6 +47,8 @@ export default function LoginScreen() {
       
       const response = await authService.login({ email, password });
       await login(response.token, response.user);
+      // Register device for push notifications
+      void saveDeviceToken();
 
       // Strict Typing Fix: Hum Expo Router ko force kar rahe hain ke ye paths valid hain
       if (response.user.role === "farmer") {

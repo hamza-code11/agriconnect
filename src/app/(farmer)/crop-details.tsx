@@ -1,4 +1,4 @@
-import CropDetailsScreen from "@/features/farmer/crops/crop-details";
+import CropDetailsScreen from "@/features/farmer/crops/crop-details/crop-details";
 
 export default function CropDetailsRoute() {
   return <CropDetailsScreen />;

@@ -111,6 +111,8 @@ export const createFarmerProfileStyles = (theme: Theme) =>
       backgroundColor: theme.bgCard,
       borderWidth: 1,
       borderColor: theme.borderColor,
+      marginHorizontal: theme.spacingMd,
+      marginBottom: theme.spacingSm
     },
     cropImage: {
       width: 84,

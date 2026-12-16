@@ -28,7 +28,7 @@ const MENU_ITEMS: MenuItem[] = [
   { title: "Edit Profile", icon: "pencil-outline", route: "/(machinery)/edit-profile" },
   { title: "My Machinery", icon: "construct-outline", route: "/(machinery)/(tabs)/machinery" },
   { title: "Add Machinery", icon: "add-circle-outline", route: "/(machinery)/add-machinery" },
-  { title: "My Bookings", icon: "calendar-outline", route: "/(machinery)/(tabs)/bookings" },
+  // { title: "My Bookings", icon: "calendar-outline", route: "/(machinery)/(tabs)/bookings" },
 ];
 
 export default function MachineryProfileScreen() {
