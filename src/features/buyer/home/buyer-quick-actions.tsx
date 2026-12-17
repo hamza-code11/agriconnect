@@ -9,7 +9,7 @@ import { useAppTheme } from "@/hooks/use-app-theme";
 const ACTIONS = [
   { id: "1", label: "Buy Crops", icon: "leaf", route: "/(buyer)/(tabs)/crops" },
   { id: "2", label: "Farmers", icon: "people", route: "/(buyer)/all-farmers" },
-  { id: "3", label: "My Offers", icon: "document-text", route: "/(buyer)/my-offers" },
+  { id: "3", label: "My Purchases", icon: "document-text", route: "/(buyer)/my-purchases" },
 ] as const;
 
 export default function BuyerQuickActions() {

@@ -16,16 +16,25 @@ export function useNotificationHandler() {
         router.push(`/crop-details?id=${data.crop_id}`);
       }
 
-      // 🔥 NAYA: Job application status (accept/reject)
+      // 💼 Job application status (accept/reject) → labour
       if (data?.type === "job_application_status" && data?.hire_request_id) {
         router.push(`/(labour)/job-details?id=${data.hire_request_id}` as never);
+      }
+
+      // 🛒 Farmer: naya purchase/offer aaya → us crop ke details
+      if (data?.type === "sell_crop_offer_new" && data?.sell_crop_id) {
+        router.push(`/(farmer)/sell-crop-details?id=${data.sell_crop_id}` as never);
+      }
+
+      // 💰 Buyer: offer/purchase ka status (accept/reject) → my purchases
+      if (data?.type === "sell_crop_offer_status") {
+        router.push(`/(buyer)/(tabs)/my-purchases` as never);
       }
     });
 
     // 2. Jab notification foreground (app open) mein aaye
     const notificationSubscription = Notifications.addNotificationReceivedListener((notification) => {
       // Foreground mein banner already `setNotificationHandler` se show ho jata hai
-      // Yahan kuch custom karna ho toh kar sakte hain
     });
 
     return () => {

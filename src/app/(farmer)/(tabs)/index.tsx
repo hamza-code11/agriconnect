@@ -5,7 +5,7 @@ import { Animated, StyleSheet, View } from "react-native";
 import type { Theme } from "@/constants/theme";
 import FarmerActiveCrops from "@/features/farmer/home/farmer-active-crops";
 import FarmerHero from "@/features/farmer/home/farmer-hero";
-import FarmerMarketPrices from "@/features/farmer/home/farmer-market-prices";
+// import FarmerMarketPrices from "@/features/farmer/home/farmer-market-prices";
 import FarmerQuickActions from "@/features/farmer/home/farmer-quick-actions";
 import FarmerTodayTasks from "@/features/farmer/home/farmer-today-tasks";
 import AppHeader from "@/features/farmer/layout/app-header";
@@ -31,7 +31,7 @@ export default function FarmerHomeScreen() {
         <FarmerQuickActions />
         <FarmerActiveCrops />
         <FarmerTodayTasks />
-        <FarmerMarketPrices />
+        {/* <FarmerMarketPrices /> */}
       </Animated.ScrollView>
 
       <AppHeader

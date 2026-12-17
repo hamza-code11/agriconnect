@@ -58,14 +58,14 @@ export default function MyLabourJobsScreen() {
     const newStatus = req.status === "open" ? "closed" : "open";
     try {
       await updateHireRequest({ id: req.id, data: { status: newStatus } });
-    } catch (e) {}
+    } catch (e) { }
   };
 
   // Delete request
   const handleDelete = async (id: number) => {
     try {
       await deleteHireRequest(id);
-    } catch (e) {}
+    } catch (e) { }
   };
 
   if (isLoading) {
@@ -183,6 +183,55 @@ export default function MyLabourJobsScreen() {
             <View style={styles.cardFooter}>
               <Text style={styles.postedOn}>{item.created_at}</Text>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                {/* Applications count badge */}
+                {item.applications_count > 0 ? (
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 4,
+                      paddingHorizontal: 8,
+                      paddingVertical: 4,
+                      borderRadius: theme.radiusFull,
+                      backgroundColor: theme.accentUltraLight,
+                    }}
+                  >
+                    <Ionicons name="people-outline" size={12} color={theme.accentPrimary} />
+                    <Text
+                      style={{
+                        color: theme.accentPrimary,
+                        fontFamily: theme.bold,
+                        fontSize: 11,
+                      }}
+                    >
+                      {item.applications_count} {item.applications_count === 1 ? "applicant" : "applicants"}
+                    </Text>
+                  </View>
+                ) : (
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 4,
+                      paddingHorizontal: 8,
+                      paddingVertical: 4,
+                      borderRadius: theme.radiusFull,
+                      backgroundColor: theme.bgSecondary,
+                    }}
+                  >
+                    <Ionicons name="people-outline" size={12} color={theme.textMuted} />
+                    <Text
+                      style={{
+                        color: theme.textMuted,
+                        fontFamily: theme.medium,
+                        fontSize: 11,
+                      }}
+                    >
+                      No applicants
+                    </Text>
+                  </View>
+                )}
+
                 <View style={styles.priceTag}>
                   <Text style={styles.priceText}>PKR {Number(item.budget_amount).toLocaleString()}</Text>
                 </View>

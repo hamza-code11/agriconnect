@@ -1,11 +1,11 @@
 import { useToast } from "@/context/ToastContext";
 import { sellCropService } from "@/services/sell-crop.service";
-import type { CreateSellCropPayload } from "@/types/sell-crop";
+import type { CreateBuyerOfferPayload, CreateSellCropPayload } from "@/types/sell-crop";
 import {
-    keepPreviousData,
-    useMutation,
-    useQuery,
-    useQueryClient,
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
 } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -121,3 +121,81 @@ export function useSellCrop(id: number) {
     refetch,
   };
 }
+
+
+
+// ============================================
+// BUYER: Create Offer/Purchase
+// ============================================
+
+export function useCreateBuyerOffer() {
+  const queryClient = useQueryClient();
+  const { showToast } = useToast();
+
+  return useMutation({
+    mutationFn: (data: CreateBuyerOfferPayload) =>
+      sellCropService.createBuyerOffer(data),
+    onSuccess: (res) => {
+      showToast(res.message || "Request sent!", "success");
+      // Invalidate buyer's offers list + public crops (kyunki crop ka status change ho sakta hai later)
+      queryClient.invalidateQueries({ queryKey: ["buyer-offers"] });
+      queryClient.invalidateQueries({ queryKey: ["public-sell-crops"] });
+    },
+    onError: (err: any) => {
+      showToast(err.response?.data?.message || "Failed to send.", "error");
+    },
+  });
+}
+
+// ============================================
+// BUYER: Get own offers/purchases
+// ============================================
+
+export function useBuyerOffers(
+  status?: string,
+  type?: string
+) {
+  const [page, setPage] = useState(1);
+
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
+    queryKey: ["buyer-offers", page, status, type],
+    queryFn: () =>
+      sellCropService.getBuyerOffers(page, { status, type }),
+    placeholderData: keepPreviousData,
+    staleTime: 1000 * 30,
+    refetchInterval: 1000 * 30, // auto-refresh like labour
+  });
+
+  return {
+    offers: data?.data ?? [],
+    isLoading,
+    isFetching,
+    error,
+    refetch,
+    totalPages: data?.last_page ?? 1,
+    totalItems: data?.total ?? 0,
+    currentPage: page,
+    setCurrentPage: setPage,
+  };
+}
+
+// ============================================
+// BUYER: Get single offer detail
+// ============================================
+
+export function useBuyerOffer(id: number) {
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["buyer-offer", id],
+    queryFn: () => sellCropService.getBuyerOffer(id),
+    enabled: !!id,
+    staleTime: 1000 * 30,
+  });
+
+  return {
+    offer: data?.data ?? null,
+    isLoading,
+    error,
+    refetch,
+  };
+}
+

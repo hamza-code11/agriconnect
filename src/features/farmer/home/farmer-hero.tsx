@@ -1,8 +1,8 @@
-// src/features/farmer/home/farmer-hero.tsx
 import { useAuth } from "@/context/AuthContext";
 import { View } from "react-native";
 
 import HeroBackground from "@/features/farmer/home/hero-background";
+import { useWeather } from "@/hooks/use-weather";
 import { getGreeting } from "@/utils/greeting";
 
 import FarmerGreeting from "./farmer-greeting";
@@ -12,6 +12,7 @@ const HEADER_HEIGHT = 38;
 
 export default function FarmerHero() {
   const { user } = useAuth();
+  const { weather, error } = useWeather();
 
   return (
     <HeroBackground image={require("@/assets/images/farm-hero.webp")}>
@@ -24,10 +25,11 @@ export default function FarmerHero() {
       />
 
       <WeatherCard
-        temperature={32}
-        condition="Partly Cloudy"
-        humidity={58}
-        windSpeed={12}
+        temperature={weather?.temperature ?? 0}
+        condition={weather?.condition ?? (error ? "Unavailable" : "Loading...")}
+        humidity={weather?.humidity ?? 0}
+        windSpeed={weather?.windSpeed ?? 0}
+        icon={weather?.icon}
       />
     </HeroBackground>
   );

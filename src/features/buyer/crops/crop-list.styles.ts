@@ -1,3 +1,4 @@
+// src/features/buyer/crops/crop-list.styles.ts
 import type { Theme } from "@/constants/theme";
 import { StyleSheet } from "react-native";
 
@@ -27,7 +28,6 @@ export const createCropListStyles = (theme: Theme) =>
       fontSize: theme.fontXl,
       textAlign: "center",
     },
-    // Search Bar Styles
     searchContainer: {
       flexDirection: "row",
       alignItems: "center",
@@ -51,12 +51,42 @@ export const createCropListStyles = (theme: Theme) =>
       fontSize: theme.fontMd,
       height: "100%",
     },
+    // Filter tabs
+    tabsRow: {
+      flexDirection: "row",
+      gap: 8,
+      paddingHorizontal: theme.spacingMd,
+      paddingBottom: theme.spacingSm,
+    },
+    tabBtn: {
+      flex: 1,
+      paddingVertical: 8,
+      borderRadius: theme.radiusFull,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: theme.borderColor,
+      backgroundColor: theme.bgCard,
+    },
+    tabBtnActive: {
+      borderColor: theme.accentPrimary,
+      backgroundColor: theme.accentPrimary,
+    },
+    tabBtnText: {
+      color: theme.textSecondary,
+      fontFamily: theme.medium,
+      fontSize: 11,
+    },
+    tabBtnTextActive: {
+      color: "#FFFFFF",
+      fontFamily: theme.bold,
+    },
     list: {
       padding: theme.spacingMd,
       gap: theme.spacingMd,
       paddingBottom: theme.spacingXl,
     },
-    // Card Layout (Image left, Info right, Farmer row bottom)
+    // Card
     card: {
       backgroundColor: theme.bgCard,
       borderRadius: theme.radiusLg,
@@ -94,6 +124,35 @@ export const createCropListStyles = (theme: Theme) =>
       fontSize: theme.fontXs,
       marginTop: 2,
     },
+    badgesRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 4,
+      marginTop: 4,
+    },
+    negotiableBadge: {
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: 6,
+      backgroundColor: theme.successLight,
+    },
+    negotiableBadgeText: {
+      fontSize: 10,
+      color: theme.success,
+      fontFamily: theme.semiBold,
+    },
+    respondedBadge: {
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: 6,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 3,
+    },
+    respondedBadgeText: {
+      fontSize: 10,
+      fontFamily: theme.semiBold,
+    },
     rightCol: {
       alignItems: "flex-end",
       justifyContent: "space-between",
@@ -107,24 +166,7 @@ export const createCropListStyles = (theme: Theme) =>
       fontFamily: theme.extraBold,
       fontSize: theme.fontLg,
     },
-    cropUnit: {
-      color: theme.textMuted,
-      fontFamily: theme.regular,
-      fontSize: 10,
-    },
-    offerBtn: {
-      backgroundColor: theme.accentPrimary,
-      paddingHorizontal: theme.spacingSm,
-      paddingVertical: 4,
-      borderRadius: theme.radiusFull,
-      marginTop: "auto",
-    },
-    offerBtnText: {
-      color: "#FFFFFF",
-      fontFamily: theme.bold,
-      fontSize: 10,
-    },
-    // 👇 Naya Farmer Row (Card ke andar neechy)
+    // Farmer strip
     farmerRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -143,7 +185,33 @@ export const createCropListStyles = (theme: Theme) =>
       color: theme.textSecondary,
       fontFamily: theme.medium,
       fontSize: theme.fontSm,
-      flex: 1, // Taake arrow right par chala jaye
+      flex: 1,
+    },
+    // States
+    centerFill: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 12,
+    },
+    errorText: {
+      color: theme.textSecondary,
+    },
+    retryBtn: {
+      paddingVertical: 6,
+      paddingHorizontal: 16,
+    },
+    retryBtnText: {
+      color: theme.accentPrimary,
+      fontFamily: theme.bold,
+    },
+    emptyBox: {
+      alignItems: "center",
+      marginTop: 40,
+      gap: 8,
+    },
+    emptyText: {
+      color: theme.textSecondary,
     },
   });
   

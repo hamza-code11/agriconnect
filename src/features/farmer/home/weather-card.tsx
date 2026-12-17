@@ -1,5 +1,6 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import type { ComponentProps } from "react";
 import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -11,6 +12,7 @@ type Props = {
   condition: string;
   humidity: number;
   windSpeed: number;
+  icon?: ComponentProps<typeof Ionicons>["name"];
 };
 
 export default function WeatherCard({
@@ -18,6 +20,7 @@ export default function WeatherCard({
   condition,
   humidity,
   windSpeed,
+  icon = "partly-sunny",
 }: Props) {
   const theme = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -31,7 +34,7 @@ export default function WeatherCard({
     >
       <View style={styles.main}>
         <View style={styles.block}>
-          <Ionicons name="partly-sunny" size={46} color="#FFD76A" />
+          <Ionicons name={icon} size={46} color="#FFD76A" />
           <View>
             <Text style={styles.temp}>{temperature}°C</Text>
             <Text style={styles.condition}>{condition}</Text>
@@ -113,3 +116,4 @@ const createStyles = (theme: Theme) =>
       backgroundColor: "rgba(255,255,255,0.3)",
     },
   });
+  

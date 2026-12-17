@@ -203,6 +203,55 @@ export default function MySellCropsScreen() {
               <View style={styles.cardFooter}>
                 <Text style={styles.postedOn}>{item.created_at}</Text>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  {/* Orders count badge */}
+                  {item.orders_count && item.orders_count > 0 ? (
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 4,
+                        paddingHorizontal: 8,
+                        paddingVertical: 4,
+                        borderRadius: theme.radiusFull,
+                        backgroundColor: theme.accentUltraLight,
+                      }}
+                    >
+                      <Ionicons name="cart-outline" size={12} color={theme.accentPrimary} />
+                      <Text
+                        style={{
+                          color: theme.accentPrimary,
+                          fontFamily: theme.bold,
+                          fontSize: 11,
+                        }}
+                      >
+                        {item.orders_count} {item.orders_count === 1 ? "order" : "orders"}
+                      </Text>
+                    </View>
+                  ) : (
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 4,
+                        paddingHorizontal: 8,
+                        paddingVertical: 4,
+                        borderRadius: theme.radiusFull,
+                        backgroundColor: theme.bgSecondary,
+                      }}
+                    >
+                      <Ionicons name="cart-outline" size={12} color={theme.textMuted} />
+                      <Text
+                        style={{
+                          color: theme.textMuted,
+                          fontFamily: theme.medium,
+                          fontSize: 11,
+                        }}
+                      >
+                        No orders
+                      </Text>
+                    </View>
+                  )}
+
                   {item.negotiable && (
                     <View style={styles.offerCountBadge}>
                       <Ionicons name="pricetags-outline" size={12} color={theme.accentPrimary} />

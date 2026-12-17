@@ -86,8 +86,8 @@ export default function SellCropDetailsScreen() {
 
   const handleAcceptOffer = (offerId: number, buyerName: string) => {
     Alert.alert(
-      "Accept Offer?",
-      `Accept ${buyerName}'s offer? Other offers will be rejected and crop will be marked as SOLD.`,
+      "Accept Order?",
+      `Accept ${buyerName}'s order? Other pending orders will be rejected and crop will be marked as SOLD.`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -104,8 +104,8 @@ export default function SellCropDetailsScreen() {
 
   const handleRejectOffer = (offerId: number, buyerName: string) => {
     Alert.alert(
-      "Reject Offer?",
-      `Reject ${buyerName}'s offer?`,
+      "Reject Order?",
+      `Reject ${buyerName}'s order?`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -165,7 +165,6 @@ export default function SellCropDetailsScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* Summary Card */}
         <View style={styles.summaryCard}>
-          {/* Hero Image */}
           <View style={styles.imageContainer}>
             <AppImage
               src={crop.image}
@@ -315,10 +314,10 @@ export default function SellCropDetailsScreen() {
           </View>
         </View>
 
-        {/* Offers Header */}
+        {/* Orders Header */}
         <View style={styles.offersHeader}>
           <Text style={styles.sectionTitle}>
-            Received Offers ({offers.length})
+            Received Orders ({offers.length})
           </Text>
         </View>
 
@@ -328,130 +327,193 @@ export default function SellCropDetailsScreen() {
           </View>
         ) : offers.length === 0 ? (
           <View style={styles.emptyOffers}>
-            <Ionicons name="pricetags-outline" size={40} color={theme.textMuted} />
-            <Text style={styles.emptyText}>No offers received yet.</Text>
+            <Ionicons name="cart-outline" size={40} color={theme.textMuted} />
+            <Text style={styles.emptyText}>No orders received yet.</Text>
           </View>
         ) : (
-          offers.map((offer: any) => (
-            <View key={offer.id} style={styles.offerCard}>
-              {/* Buyer Info */}
-              <View style={styles.offerHeader}>
-                <AppImage
-                  src={offer.buyer?.avatar}
-                  style={styles.avatar}
-                  fallbackText={offer.buyer?.name?.charAt(0) || "?"}
-                />
-                <View style={styles.buyerDetails}>
-                  <Text style={styles.buyerName}>{offer.buyer?.name}</Text>
-                  <Text style={styles.phoneText}>{offer.buyer?.phone}</Text>
-                </View>
-                <View style={{ alignItems: "flex-end" }}>
-                  <Text style={styles.priceText}>
-                    PKR {Number(offer.offered_price).toLocaleString()}
-                  </Text>
-                  <Text style={{ fontSize: 10, color: theme.textMuted }}>/ Maund</Text>
-                </View>
-              </View>
-
-              {/* Offer Message */}
-              {offer.message && (
-                <Text
-                  style={{
-                    color: theme.textSecondary,
-                    fontSize: 12,
-                    fontStyle: "italic",
-                    marginTop: 6,
-                  }}
-                >
-                  "{offer.message}"
-                </Text>
-              )}
-
-              {/* Offer Time */}
-              <Text style={{ color: theme.textMuted, fontSize: 11, marginTop: 6 }}>
-                {offer.created_at}
-              </Text>
-
-              {/* Status / Action Buttons */}
-              {offer.status === "pending" ? (
-                <>
-                  {/* Contact Row */}
-                  <View style={styles.btnRow}>
-                    <Pressable
-                      style={styles.msgBtn}
-                      onPress={() => handleMsg(offer.buyer?.phone)}
-                    >
-                      <Ionicons name="chatbubble-outline" size={16} color={theme.textPrimary} />
-                      <Text style={styles.msgBtnText}>Message</Text>
-                    </Pressable>
-                    <Pressable
-                      style={styles.msgBtn}
-                      onPress={() => handleCall(offer.buyer?.phone)}
-                    >
-                      <Ionicons name="call-outline" size={16} color={theme.textPrimary} />
-                      <Text style={styles.msgBtnText}>Call</Text>
-                    </Pressable>
+          offers.map((offer: any) => {
+            const isPurchase = offer.type === "purchase";
+            return (
+              <View key={offer.id} style={styles.offerCard}>
+                {/* Buyer Info + Type Badge */}
+                <View style={styles.offerHeader}>
+                  <AppImage
+                    src={offer.buyer?.avatar}
+                    style={styles.avatar}
+                    fallbackText={offer.buyer?.name?.charAt(0) || "?"}
+                  />
+                  <View style={styles.buyerDetails}>
+                    <Text style={styles.buyerName}>{offer.buyer?.name}</Text>
+                    <Text style={styles.phoneText}>{offer.buyer?.phone}</Text>
                   </View>
-
-                  {/* Accept / Reject */}
-                  <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-                    <Pressable
-                      style={{
-                        flex: 1,
-                        paddingVertical: 10,
-                        borderRadius: theme.radiusMd,
-                        backgroundColor: theme.bgSecondary,
-                        alignItems: "center",
-                      }}
-                      onPress={() => handleRejectOffer(offer.id, offer.buyer?.name || "buyer")}
-                      disabled={isUpdating}
-                    >
-                      <Text style={{ color: theme.danger, fontFamily: theme.bold, fontSize: theme.fontSm }}>
-                        Reject
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      style={{
-                        flex: 1,
-                        paddingVertical: 10,
-                        borderRadius: theme.radiusMd,
-                        backgroundColor: theme.accentPrimary,
-                        alignItems: "center",
-                      }}
-                      onPress={() => handleAcceptOffer(offer.id, offer.buyer?.name || "buyer")}
-                      disabled={isUpdating}
-                    >
-                      <Text style={{ color: "#FFFFFF", fontFamily: theme.bold, fontSize: theme.fontSm }}>
-                        Accept Offer
-                      </Text>
-                    </Pressable>
-                  </View>
-                </>
-              ) : (
-                <View
-                  style={{
-                    marginTop: 10,
-                    padding: theme.spacingSm,
-                    borderRadius: theme.radiusMd,
-                    backgroundColor:
-                      offer.status === "accepted" ? theme.successLight : theme.dangerLight,
-                    alignItems: "center",
-                  }}
-                >
-                  <Text
+                  {/* Type badge */}
+                  <View
                     style={{
-                      color: offer.status === "accepted" ? theme.success : theme.danger,
-                      fontFamily: theme.bold,
-                      fontSize: theme.fontXs,
-                      textTransform: "uppercase",
+                      paddingHorizontal: 8,
+                      paddingVertical: 4,
+                      borderRadius: theme.radiusFull,
+                      backgroundColor: isPurchase
+                        ? theme.accentUltraLight
+                        : theme.warning + "20",
                     }}
                   >
-                    {offer.status}
-                  </Text>
+                    <Text
+                      style={{
+                        fontSize: 10,
+                        fontFamily: theme.bold,
+                        textTransform: "uppercase",
+                        color: isPurchase ? theme.accentPrimary : theme.warning,
+                      }}
+                    >
+                      {isPurchase ? "Purchase" : "Offer"}
+                    </Text>
+                  </View>
                 </View>
-              )}
-            </View>
-          ))
+
+                {/* Requested Quantity + Price */}
+                <View
+                  style={{
+                    flexDirection: "row",
+                    justifyContent: "space-between",
+                    marginTop: theme.spacingSm,
+                    paddingVertical: theme.spacingSm,
+                    paddingHorizontal: theme.spacingSm,
+                    borderRadius: theme.radiusMd,
+                    backgroundColor: theme.bgSecondary,
+                  }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 10, color: theme.textMuted, fontFamily: theme.medium }}>
+                      REQUESTED QUANTITY
+                    </Text>
+                    <Text
+                      style={{
+                        color: theme.textPrimary,
+                        fontFamily: theme.bold,
+                        fontSize: theme.fontMd,
+                        marginTop: 2,
+                      }}
+                    >
+                      {offer.requested_quantity || "N/A"}
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: "flex-end" }}>
+                    <Text style={{ fontSize: 10, color: theme.textMuted, fontFamily: theme.medium }}>
+                      {isPurchase ? "LISTED PRICE" : "OFFERED PRICE"}
+                    </Text>
+                    <Text
+                      style={{
+                        color: theme.accentPrimary,
+                        fontFamily: theme.extraBold,
+                        fontSize: theme.fontLg,
+                        marginTop: 2,
+                      }}
+                    >
+                      PKR {Number(offer.offered_price).toLocaleString()}
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Offer Message */}
+                {offer.message && (
+                  <Text
+                    style={{
+                      color: theme.textSecondary,
+                      fontSize: 12,
+                      fontStyle: "italic",
+                      marginTop: 6,
+                    }}
+                  >
+                    "{offer.message}"
+                  </Text>
+                )}
+
+                {/* Offer Time */}
+                <Text style={{ color: theme.textMuted, fontSize: 11, marginTop: 6 }}>
+                  {offer.created_at}
+                </Text>
+
+                {/* Status / Action Buttons */}
+                {offer.status === "pending" ? (
+                  <>
+                    {/* Contact Row */}
+                    <View style={styles.btnRow}>
+                      <Pressable
+                        style={styles.msgBtn}
+                        onPress={() => handleMsg(offer.buyer?.phone)}
+                      >
+                        <Ionicons name="chatbubble-outline" size={16} color={theme.textPrimary} />
+                        <Text style={styles.msgBtnText}>Message</Text>
+                      </Pressable>
+                      <Pressable
+                        style={styles.msgBtn}
+                        onPress={() => handleCall(offer.buyer?.phone)}
+                      >
+                        <Ionicons name="call-outline" size={16} color={theme.textPrimary} />
+                        <Text style={styles.msgBtnText}>Call</Text>
+                      </Pressable>
+                    </View>
+
+                    {/* Accept / Reject */}
+                    <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
+                      <Pressable
+                        style={{
+                          flex: 1,
+                          paddingVertical: 10,
+                          borderRadius: theme.radiusMd,
+                          backgroundColor: theme.bgSecondary,
+                          alignItems: "center",
+                        }}
+                        onPress={() => handleRejectOffer(offer.id, offer.buyer?.name || "buyer")}
+                        disabled={isUpdating}
+                      >
+                        <Text style={{ color: theme.danger, fontFamily: theme.bold, fontSize: theme.fontSm }}>
+                          Reject
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        style={{
+                          flex: 1,
+                          paddingVertical: 10,
+                          borderRadius: theme.radiusMd,
+                          backgroundColor: theme.accentPrimary,
+                          alignItems: "center",
+                        }}
+                        onPress={() => handleAcceptOffer(offer.id, offer.buyer?.name || "buyer")}
+                        disabled={isUpdating}
+                      >
+                        <Text style={{ color: "#FFFFFF", fontFamily: theme.bold, fontSize: theme.fontSm }}>
+                          Accept Order
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </>
+                ) : (
+                  <View
+                    style={{
+                      marginTop: 10,
+                      padding: theme.spacingSm,
+                      borderRadius: theme.radiusMd,
+                      backgroundColor:
+                        offer.status === "accepted" ? theme.successLight : theme.dangerLight,
+                      alignItems: "center",
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: offer.status === "accepted" ? theme.success : theme.danger,
+                        fontFamily: theme.bold,
+                        fontSize: theme.fontXs,
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      {offer.status}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            );
+          })
         )}
       </ScrollView>
     </SafeAreaView>

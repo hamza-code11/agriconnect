@@ -1,159 +1,133 @@
-// src/features/buyer/home/popular-crops.tsx  (adjust path if different)
+// src/features/buyer/crops/crops.tsx
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useMemo } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { useMemo, useState } from "react";
+import { ActivityIndicator, FlatList, Image, Pressable, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import AppImage from "@/components/ui/app-image";
-import type { Theme } from "@/constants/theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { usePublicSellCrops } from "@/hooks/usePublicSellCrops";
+import { createCropsStyles } from "./crops.styles";
 
-type PopularCrop = {
+type Category = {
   id: string;
   name: string;
   image: string | null;
-  count: number;
+  availableCount: number;
 };
 
-export default function PopularCrops() {
+export default function CropsScreen() {
   const theme = useAppTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const styles = useMemo(() => createCropsStyles(theme), [theme]);
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const { crops } = usePublicSellCrops();
+  const { crops, isLoading, error, refetch } = usePublicSellCrops();
 
-  // Same logic as crops.tsx — group by crop_type (all listings)
-  const popularCrops = useMemo<PopularCrop[]>(() => {
-    const map = new Map<string, PopularCrop>();
+  const handleBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(buyer)/(tabs)" as never);
+  };
 
+  // Build unique crop_type categories from public listings
+  const categories = useMemo<Category[]>(() => {
+    const map = new Map<string, Category>();
     for (const c of crops) {
       const key = (c.crop_type || "").trim();
       if (!key) continue;
-
-      const id = key.toLowerCase();
-      const existing = map.get(id);
+      const existing = map.get(key);
       if (existing) {
-        existing.count += 1;
+        existing.availableCount += 1;
         if (!existing.image && c.image) existing.image = c.image;
       } else {
-        map.set(id, {
-          id,
+        map.set(key, {
+          id: key.toLowerCase(),
           name: key,
           image: c.image ?? null,
-          count: 1,
+          availableCount: 1,
         });
       }
     }
-
-    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+    return Array.from(map.values()).sort((a, b) => b.availableCount - a.availableCount);
   }, [crops]);
 
-  const renderCropCard = ({ item }: { item: PopularCrop }) => (
+  const filteredCategories = categories.filter((cat) =>
+    cat.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const renderCategoryCard = ({ item }: { item: Category }) => (
     <Pressable
-      style={styles.cardWrapper}
+      style={styles.categoryCard}
       onPress={() =>
         router.push(`/(buyer)/crop-list?type=${encodeURIComponent(item.name)}` as never)
       }
     >
-      <View style={styles.imageContainer}>
-        <AppImage
-          src={item.image}
-          style={styles.image}
-          fallbackText={item.name?.charAt(0) || "?"}
-        />
+      {item.image ? (
+        <Image source={{ uri: item.image }} style={styles.categoryImage} resizeMode="cover" />
+      ) : (
+        <View style={[styles.categoryImage, { alignItems: "center", justifyContent: "center" }]}>
+          <Ionicons name="leaf-outline" size={32} color={theme.textMuted} />
+        </View>
+      )}
+      <View style={styles.categoryInfo}>
+        <Text style={styles.categoryName}>{item.name}</Text>
+        <Text style={styles.categorySub}>
+          {item.availableCount} listing{item.availableCount !== 1 ? "s" : ""} available
+        </Text>
+        <View style={styles.viewBtn}>
+          <Text style={styles.viewBtnText}>View All</Text>
+          <Ionicons name="arrow-forward" size={12} color={theme.accentPrimary} />
+        </View>
       </View>
-      <Text style={styles.cropName} numberOfLines={1}>
-        {item.name}
-      </Text>
     </Pressable>
   );
 
-  if (popularCrops.length === 0) return null;
-
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.screen} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.heading}>Popular Crops</Text>
-        <Pressable
-          style={styles.viewAllBtn}
-          onPress={() => router.push("/(buyer)/(tabs)/crops" as never)}
-        >
-          <Text style={styles.viewAllText}>View All</Text>
-          <Ionicons name="arrow-forward" size={16} color={theme.accentPrimary} />
+        <Pressable style={styles.headerSide} onPress={handleBack} hitSlop={8}>
+          <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
         </Pressable>
+        <Text style={styles.headerTitle}>Browse Crops</Text>
+        <View style={styles.headerSide} />
       </View>
 
-      <FlatList
-        data={popularCrops}
-        keyExtractor={(item) => item.id}
-        renderItem={renderCropCard}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.listContent}
-      />
-    </View>
+      <View style={styles.searchContainer}>
+        <Ionicons name="search" size={20} color={theme.textMuted} style={styles.searchIcon} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search crops (e.g. Rice)..."
+          placeholderTextColor={theme.textMuted}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+        />
+      </View>
+
+      {isLoading ? (
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+          <ActivityIndicator size="large" color={theme.accentPrimary} />
+        </View>
+      ) : error ? (
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: 12 }}>
+          <Text style={{ color: theme.textSecondary }}>Failed to load crops.</Text>
+          <Pressable onPress={() => refetch()}>
+            <Text style={{ color: theme.accentPrimary, fontFamily: theme.bold }}>Retry</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredCategories}
+          keyExtractor={(item) => item.id}
+          renderItem={renderCategoryCard}
+          contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Ionicons name="leaf-outline" size={48} color={theme.textMuted} />
+              <Text style={styles.emptyText}>No crops found.</Text>
+            </View>
+          }
+        />
+      )}
+    </SafeAreaView>
   );
 }
-
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    container: {
-      paddingVertical: theme.spacingMd,
-    },
-    header: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      paddingHorizontal: theme.spacingMd,
-      marginBottom: theme.spacingMd,
-    },
-    heading: {
-      color: theme.textPrimary,
-      fontFamily: theme.bold,
-      fontSize: theme.fontLg,
-    },
-    viewAllBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 4,
-    },
-    viewAllText: {
-      color: theme.accentPrimary,
-      fontFamily: theme.bold,
-      fontSize: theme.fontSm,
-    },
-    listContent: {
-      paddingHorizontal: theme.spacingMd,
-      gap: theme.spacingLg,
-    },
-    cardWrapper: {
-      alignItems: "center",
-      width: 80,
-    },
-    imageContainer: {
-      width: 80,
-      height: 80,
-      borderRadius: 40,
-      backgroundColor: theme.bgSecondary,
-      marginBottom: theme.spacingSm,
-      shadowColor: "#000",
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.1,
-      shadowRadius: 6,
-      elevation: 4,
-      borderWidth: 2,
-      borderColor: theme.bgCard,
-    },
-    image: {
-      width: "100%",
-      height: "100%",
-      borderRadius: 40,
-    },
-    cropName: {
-      color: theme.textPrimary,
-      fontFamily: theme.semiBold,
-      fontSize: theme.fontSm,
-      textAlign: "center",
-    },
-  });
-  

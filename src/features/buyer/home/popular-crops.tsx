@@ -1,19 +1,16 @@
-// src/features/buyer/home/popular-crops.tsx  (adjust path if different)
+// src/features/buyer/home/popular-crops.tsx
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
-import AppImage from "@/components/ui/app-image";
 import type { Theme } from "@/constants/theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { usePublicSellCrops } from "@/hooks/usePublicSellCrops";
-import { useCropNames } from "@/hooks/useCropNames";
 
 type PopularCrop = {
   id: string;
   name: string;
-  image: string | null;
   count: number;
 };
 
@@ -36,18 +33,15 @@ export default function PopularCrops() {
       const existing = map.get(key);
       if (existing) {
         existing.count += 1;
-        if (!existing.image && c.image) existing.image = c.image;
       } else {
         map.set(key, {
           id: key,
           name: type,
-          image: c.image ?? null,
           count: 1,
         });
       }
     }
 
-    // Sort by most listings first
     return Array.from(map.values()).sort((a, b) => b.count - a.count);
   }, [crops]);
 
@@ -58,14 +52,7 @@ export default function PopularCrops() {
         router.push(`/(buyer)/crop-list?type=${encodeURIComponent(item.name)}` as never)
       }
     >
-      <View style={styles.imageContainer}>
-        <AppImage
-          src={item.image}
-          style={styles.image}
-          fallbackText={item.name?.charAt(0) || "?"}
-        />
-      </View>
-      <Text style={styles.cropName} numberOfLines={1}>
+      <Text style={styles.cropName} numberOfLines={2}>
         {item.name}
       </Text>
     </Pressable>
@@ -127,30 +114,17 @@ const createStyles = (theme: Theme) =>
     },
     listContent: {
       paddingHorizontal: theme.spacingMd,
-      gap: theme.spacingLg,
+      gap: theme.spacingSm,
     },
     cardWrapper: {
+      paddingHorizontal: theme.spacingMd,
+      paddingVertical: theme.spacingSm,
+      borderRadius: theme.radiusFull,
+      backgroundColor: theme.bgCard,
+      borderWidth: 1,
+      borderColor: theme.borderColor,
       alignItems: "center",
-      width: 80,
-    },
-    imageContainer: {
-      width: 80,
-      height: 80,
-      borderRadius: 40,
-      backgroundColor: theme.bgSecondary,
-      marginBottom: theme.spacingSm,
-      shadowColor: "#000",
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.1,
-      shadowRadius: 6,
-      elevation: 4,
-      borderWidth: 2,
-      borderColor: theme.bgCard,
-    },
-    image: {
-      width: "100%",
-      height: "100%",
-      borderRadius: 40,
+      justifyContent: "center",
     },
     cropName: {
       color: theme.textPrimary,
@@ -159,3 +133,4 @@ const createStyles = (theme: Theme) =>
       textAlign: "center",
     },
   });
+  

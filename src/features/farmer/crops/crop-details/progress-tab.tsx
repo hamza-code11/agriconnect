@@ -1,9 +1,11 @@
+// src/features/farmer/crops/tabs/progress-tab.tsx
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Notifications from "expo-notifications";
 import { useEffect, useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
+import Svg, { Circle } from "react-native-svg";
 import { createCropDetailsStyles } from "./crop-details.styles";
 
 export default function ProgressTab({ crop, tasks, onToggleTask, onDeleteTask }: any) {
@@ -54,17 +56,84 @@ export default function ProgressTab({ crop, tasks, onToggleTask, onDeleteTask }:
     return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
 
+  // 🔥 Dynamic progress based on sowing_date → expected_harvest_date
+  const progress = useMemo(() => {
+    if (!crop?.sowing_date) return 0;
+
+    const start = new Date(crop.sowing_date).getTime();
+    const end = crop?.expected_harvest_date
+      ? new Date(crop.expected_harvest_date).getTime()
+      : null;
+    const now = Date.now();
+
+    // Agar harvest date nahi hai → agar sowing date guzar gayi toh 50% (processing), warna 0%
+    if (!end) {
+      return now >= start ? 50 : 0;
+    }
+
+    // Harvest date bhi hai → calculate percentage
+    if (now >= end) return 100; // harvest time ho gaya
+    if (now <= start) return 0; // abhi sow nahi hua
+
+    const total = end - start;
+    const elapsed = now - start;
+    return Math.round((elapsed / total) * 100);
+  }, [crop?.sowing_date, crop?.expected_harvest_date]);
+
+  // Status label based on progress
+  const statusLabel =
+    progress >= 100 ? "completed" : progress > 0 ? "processing" : "pending";
+
+  // Circle progress dimensions
+  const circleSize = 110;
+  const strokeWidth = 10;
+  const radius = (circleSize - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (progress / 100) * circumference;
+
   return (
     <View style={styles.content}>
       <Text style={styles.sectionTitle}>Crop Progress</Text>
 
       <View style={styles.progressCard}>
-        <View style={styles.circleContainer}>
-          <View style={styles.circleInner}>
-            <Text style={styles.circlePercent}>
-              {crop.status === "completed" ? "100%" : crop.status === "processing" ? "50%" : "0%"}
-            </Text>
-            <Text style={styles.circleStatus}>{crop.status}</Text>
+        {/* Dynamic circle progress ring */}
+        <View style={{ alignItems: "center", justifyContent: "center" }}>
+          <View style={{ width: circleSize, height: circleSize, alignItems: "center", justifyContent: "center" }}>
+            <Svg width={circleSize} height={circleSize}>
+              {/* Background track */}
+              <Circle
+                cx={circleSize / 2}
+                cy={circleSize / 2}
+                r={radius}
+                stroke={`${theme.accentPrimary}20`}
+                strokeWidth={strokeWidth}
+                fill="none"
+              />
+              {/* Progress arc */}
+              <Circle
+                cx={circleSize / 2}
+                cy={circleSize / 2}
+                r={radius}
+                stroke={theme.accentPrimary}
+                strokeWidth={strokeWidth}
+                fill="none"
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={strokeDashoffset}
+                transform={`rotate(-90 ${circleSize / 2} ${circleSize / 2})`}
+              />
+            </Svg>
+            {/* Center text */}
+            <View
+              style={{
+                position: "absolute",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Text style={styles.circlePercent}>{progress}%</Text>
+              <Text style={styles.circleStatus}>{statusLabel}</Text>
+            </View>
           </View>
         </View>
 

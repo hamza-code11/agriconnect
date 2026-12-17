@@ -16,11 +16,11 @@ export const buyerTabs: TabItem[] = [
     iconActive: "leaf",
   },
   {
-    name: "my-offers",
-    label: "My Offers",
-    href: "/(buyer)/(tabs)/my-offers",
-    icon: "document-text-outline",
-    iconActive: "document-text",
+    name: "my-purchases",              
+    label: "My Purchases",             
+    href: "/(buyer)/(tabs)/my-purchases",  
+    icon: "cart-outline",           
+    iconActive: "cart",
   },
   {
     name: "profile",

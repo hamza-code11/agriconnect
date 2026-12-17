@@ -7,7 +7,7 @@ export default function BuyerTabsLayout() {
     <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <BottomTabBar {...(props as any)} items={buyerTabs} />}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="crops" />
-      <Tabs.Screen name="my-offers" />
+      <Tabs.Screen name="my-purchases" />
       <Tabs.Screen name="profile" />
     </Tabs>
   );

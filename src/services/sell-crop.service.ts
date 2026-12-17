@@ -1,9 +1,12 @@
 import { api } from "@/lib/api";
 import type {
-    CreateSellCropPayload,
-    SellCrop,
-    SellCropOffer,
-    SellCropsResponse,
+  BuyerOffer,
+  BuyerOffersResponse,
+  CreateBuyerOfferPayload,
+  CreateSellCropPayload,
+  SellCrop,
+  SellCropOffer,
+  SellCropsResponse,
 } from "@/types/sell-crop";
 
 export const sellCropService = {
@@ -100,4 +103,43 @@ export const sellCropService = {
     });
     return res.data;
   },
+
+
+
+
+  // ============================================
+  // BUYER: Purchase / Offer
+  // ============================================
+
+  // Buyer: place purchase or send offer
+  createBuyerOffer: async (
+    data: CreateBuyerOfferPayload
+  ): Promise<{ message: string; offer: any }> => {
+    const res = await api.post("/sell-crop-offers", data);
+    return res.data;
+  },
+
+  // Buyer: get own offers/purchases (paginated)
+  getBuyerOffers: async (
+    page = 1,
+    filters?: { status?: string; type?: string }
+  ): Promise<BuyerOffersResponse> => {
+    const res = await api.get("/buyer/offers", {
+      params: {
+        page,
+        per_page: 10,
+        ...(filters?.status && { status: filters.status }),
+        ...(filters?.type && { type: filters.type }),
+      },
+    });
+    return res.data;
+  },
+
+  // Buyer: get single offer detail
+  getBuyerOffer: async (id: number): Promise<{ data: BuyerOffer }> => {
+    const res = await api.get(`/buyer/offers/${id}`);
+    return res.data;
+  },
 };
+
+

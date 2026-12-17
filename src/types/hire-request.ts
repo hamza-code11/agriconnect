@@ -17,6 +17,7 @@ export type HireRequest = {
   status: HireRequestStatus;
   accept_offers: boolean;
   location: string | null;
+  applications_count?: number;
   created_at: string;
 };
 

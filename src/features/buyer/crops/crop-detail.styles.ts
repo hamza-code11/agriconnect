@@ -23,7 +23,7 @@ export const createCropDetailStyles = (theme: Theme) =>
     scrollContent: {
       padding: theme.spacingMd,
       gap: theme.spacingMd,
-      paddingBottom: theme.spacingXl * 2,
+      paddingBottom: theme.spacingMd,
     },
     imageContainer: {
       width: "100%",
@@ -118,5 +118,36 @@ export const createCropDetailStyles = (theme: Theme) =>
       fontFamily: theme.semiBold,
       fontSize: theme.fontSm,
     },
+
+
+    bottomBar: {
+      flexDirection: "row",
+      gap: theme.spacingSm,
+      paddingHorizontal: theme.spacingMd,
+      paddingTop: theme.spacingSm,
+      backgroundColor: theme.bgPrimary,
+      borderTopWidth: 1,
+      borderTopColor: theme.borderLight,
+    },
+    actionBtn: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      height: 48,
+      borderRadius: theme.radiusMd,
+    },
+    offerBtn: {
+      backgroundColor: theme.bgCard,
+      borderWidth: 1,
+      borderColor: theme.accentPrimary,
+    },
+    applyBtn: {
+      backgroundColor: theme.accentPrimary,
+    },
+    actionBtnText: {
+      fontFamily: theme.bold,
+      fontSize: theme.fontMd,
+    },
   });
-  

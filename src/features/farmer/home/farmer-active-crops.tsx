@@ -1,91 +1,36 @@
+// src/features/farmer/home/farmer-active-crops.tsx
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import {
+  ActivityIndicator,
   FlatList,
-  Image,
-  type ImageSourcePropType,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 
+import AppImage from "@/components/ui/app-image";
 import type { Theme } from "@/constants/theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
-
-type Crop = {
-  id: string;
-  name: string;
-  acres: number;
-  stage: string;
-  progress: number; // 0 - 100
-  harvest: string;
-  image: ImageSourcePropType;
-};
-
-const CROPS: Crop[] = [
-  {
-    id: "wheat",
-    name: "Wheat",
-    acres: 2,
-    stage: "Flowering",
-    progress: 75,
-    harvest: "Apr 20, 2026",
-    image: {
-      uri: "https://images.unsplash.com/photo-1429081104093-c268ecee4b9a?w=600&q=80&auto=format&fit=crop",
-    },
-  },
-  {
-    id: "rice",
-    name: "Rice",
-    acres: 5,
-    stage: "Grain Fill",
-    progress: 60,
-    harvest: "Apr 25, 2026",
-    image: {
-      uri: "https://images.unsplash.com/photo-1678078475682-1f515f5eeee8?w=600&q=80&auto=format&fit=crop",
-    },
-  },
-  {
-    id: "cotton",
-    name: "Cotton",
-    acres: 3,
-    stage: "Boll",
-    progress: 80,
-    harvest: "Apr 28, 2026",
-    image: {
-      uri: "https://images.unsplash.com/photo-1633527992904-53f86f81a23a?w=600&q=80&auto=format&fit=crop",
-    },
-  },
-  {
-    id: "sugarcane",
-    name: "Sugarcane",
-    acres: 4,
-    stage: "Tillering",
-    progress: 45,
-    harvest: "Nov 15, 2026",
-    image: {
-      uri: "https://images.unsplash.com/photo-1719424668314-a0def541377b?w=600&q=80&auto=format&fit=crop",
-    },
-  },
-  {
-    id: "maize",
-    name: "Maize",
-    acres: 3,
-    stage: "Silking",
-    progress: 55,
-    harvest: "Jun 10, 2026",
-    image: {
-      uri: "https://images.unsplash.com/photo-1635756381838-9a6a25bba99b?w=600&q=80&auto=format&fit=crop",
-    },
-  },
-];
+import { useSellCrops } from "@/hooks/useSellCrops";
 
 export default function FarmerActiveCrops() {
   const theme = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+
+  const { crops, isLoading } = useSellCrops();
+
+  // Only open listings
+  const openCrops = useMemo(
+    () => crops.filter((c) => c.status === "open"),
+    [crops]
+  );
+
+  // Hide section if no open crops
+  if (!isLoading && openCrops.length === 0) return null;
 
   return (
     <View style={styles.section}>
@@ -99,7 +44,7 @@ export default function FarmerActiveCrops() {
 
         <Pressable
           style={({ pressed }) => [styles.seeAll, pressed && styles.pressed]}
-          onPress={() => router.push("/(farmer)/crops" as never)}
+          onPress={() => router.push("/(farmer)/my-sell-crops" as never)}
           hitSlop={8}
         >
           <Text style={styles.seeAllText}>See All</Text>
@@ -111,62 +56,60 @@ export default function FarmerActiveCrops() {
         </Pressable>
       </View>
 
-      <FlatList
-        data={CROPS}
-        keyExtractor={(item) => item.id}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.list}
-        renderItem={({ item }) => <CropCard crop={item} theme={theme} />}
-      />
+      {isLoading ? (
+        <View style={styles.loadingBox}>
+          <ActivityIndicator color={theme.accentPrimary} />
+        </View>
+      ) : (
+        <FlatList
+          data={openCrops}
+          keyExtractor={(item) => String(item.id)}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.list}
+          renderItem={({ item }) => <CropCard crop={item} theme={theme} />}
+        />
+      )}
     </View>
   );
 }
 
-function CropCard({ crop, theme }: { crop: Crop; theme: Theme }) {
+function CropCard({ crop, theme }: { crop: any; theme: Theme }) {
   const styles = useMemo(() => createStyles(theme), [theme]);
 
   return (
     <Pressable
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
       onPress={() =>
-        router.push({
-          pathname: "/(farmer)/crop-details",
-          params: { id: crop.id },
-        } as never)
+        router.push(`/(farmer)/sell-crop-details?id=${crop.id}` as never)
       }
     >
-      {/* ImageBackground ko View + Image se replace kiya gaya hai */}
       <View style={styles.cardImageContainer}>
-        <Image source={crop.image} style={styles.imageAbsolute} />
+        <AppImage
+          src={crop.image}
+          style={styles.imageAbsolute}
+          fallbackText={crop.crop_name?.charAt(0) || "?"}
+        />
         <LinearGradient
           colors={[`${theme.overlayDark}00`, `${theme.overlayDark}CC`]}
           style={styles.cardOverlay}
         >
-          <Text style={styles.cropName}>{crop.name}</Text>
-          <Text style={styles.cropMeta} numberOfLines={1}>
-            {crop.acres} Acres • {crop.stage}
+          <Text style={styles.cropName} numberOfLines={1}>
+            {crop.crop_name}
           </Text>
-
-          <View style={styles.progressRow}>
-            <View style={styles.progressTrack}>
-              <LinearGradient
-                colors={[theme.accentPrimaryLight, theme.accentSecondary]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={[styles.progressFill, { width: `${crop.progress}%` }]}
-              />
-            </View>
-            <Text style={styles.progressText}>{crop.progress}%</Text>
-          </View>
+          <Text style={styles.cropMeta} numberOfLines={1}>
+            {crop.quantity}
+          </Text>
 
           <View style={styles.harvestPill}>
             <Ionicons
-              name="calendar-outline"
+              name="cash-outline"
               size={12}
               color={theme.textOnImage}
             />
-            <Text style={styles.harvestText}>{crop.harvest}</Text>
+            <Text style={styles.harvestText}>
+              PKR {Number(crop.expected_price).toLocaleString()}
+            </Text>
           </View>
         </LinearGradient>
       </View>
@@ -221,13 +164,17 @@ const createStyles = (theme: Theme) =>
       gap: theme.spacingSm + 2,
       paddingHorizontal: theme.spacingMd,
     },
+    loadingBox: {
+      height: 150,
+      alignItems: "center",
+      justifyContent: "center",
+    },
     card: {
       width: 160,
       height: 150,
       borderRadius: theme.radiusMd,
       overflow: "hidden",
     },
-    // --- Naye Styles Image ke liye ---
     cardImageContainer: {
       flex: 1,
     },
@@ -252,27 +199,6 @@ const createStyles = (theme: Theme) =>
       fontFamily: theme.medium,
       fontSize: theme.fontXs,
     },
-    progressRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.spacingSm - 2,
-    },
-    progressTrack: {
-      flex: 1,
-      height: 6,
-      borderRadius: theme.radiusFull,
-      backgroundColor: `${theme.textOnImage}33`,
-      overflow: "hidden",
-    },
-    progressFill: {
-      height: "100%",
-      borderRadius: theme.radiusFull,
-    },
-    progressText: {
-      color: theme.textOnImage,
-      fontFamily: theme.bold,
-      fontSize: theme.fontXs,
-    },
     harvestPill: {
       alignSelf: "flex-start",
       flexDirection: "row",
@@ -289,3 +215,4 @@ const createStyles = (theme: Theme) =>
       fontSize: theme.fontXs,
     },
   });
+  
