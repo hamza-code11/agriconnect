@@ -26,9 +26,8 @@ type MenuItem = {
 
 const MENU_ITEMS: MenuItem[] = [
   { title: "Edit Profile", icon: "pencil-outline", route: "/(buyer)/edit-profile" },
-  { title: "My Orders", icon: "cart-outline", route: "/(buyer)/(tabs)/orders" },
-  { title: "Saved Farmers", icon: "heart-outline", route: "/(buyer)/saved-farmers" },
-  { title: "My Addresses", icon: "location-outline", route: "/(buyer)/addresses" },
+  { title: "My Orders", icon: "cart-outline", route: "/(buyer)/(tabs)/my-purchases" },
+  { title: "Report an Issue", icon: "alert-circle-outline", route: "/(buyer)/report" },
 ];
 
 export default function BuyerProfileScreen() {

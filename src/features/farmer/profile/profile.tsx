@@ -30,6 +30,7 @@ const MENU_ITEMS: MenuItem[] = [
     { title: "My Crops", icon: "leaf-outline", route: "/crops" },
     { title: "Sell Crop", icon: "pricetag-outline", route: "/sell-crop" },
     { title: "Hire Labour", icon: "people-outline", route: "/hire-labour" },
+    { title: "Report an Issue", icon: "alert-circle-outline", route: "/(farmer)/report" },
 ];
 
 export default function ProfileScreen() {

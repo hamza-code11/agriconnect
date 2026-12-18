@@ -13,6 +13,7 @@ export default function MachineryLayout() {
       <Stack.Screen name="bookings" />
       <Stack.Screen name="notifications" />
       <Stack.Screen name="edit-profile" />
+      <Stack.Screen name="report" />
     </Stack>
   );
 }

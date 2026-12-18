@@ -28,6 +28,7 @@ const MENU_ITEMS: MenuItem[] = [
   { title: "Edit Profile", icon: "pencil-outline", route: "/(labour)/edit-profile" },
   { title: "Set Availability", icon: "time-outline", route: "/(labour)/set-availability" },
   { title: "My Offers", icon: "document-text-outline", route: "/(labour)/my-offers" },
+  { title: "Report an Issue", icon: "alert-circle-outline", route: "/(labour)/report" },
 ];
 
 export default function LabourProfileScreen() {

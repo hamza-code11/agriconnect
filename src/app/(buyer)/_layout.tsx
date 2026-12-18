@@ -9,6 +9,7 @@ export default function BuyerLayout() {
       <Stack.Screen name="farmer-profile" />
       <Stack.Screen name="crop-list" />
       <Stack.Screen name="crop-detail" />
+      <Stack.Screen name="report" />
     </Stack>
   );
 }
