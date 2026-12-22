@@ -1,5 +1,6 @@
-import { StyleSheet } from "react-native";
+// src/features/buyer/crops/crops.styles.ts
 import type { Theme } from "@/constants/theme";
+import { StyleSheet } from "react-native";
 
 export const createCropsStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -27,7 +28,8 @@ export const createCropsStyles = (theme: Theme) =>
       fontSize: theme.fontXl,
       textAlign: "center",
     },
-    // Search Bar Styles
+
+    // Search
     searchContainer: {
       flexDirection: "row",
       alignItems: "center",
@@ -51,60 +53,109 @@ export const createCropsStyles = (theme: Theme) =>
       fontSize: theme.fontMd,
       height: "100%",
     },
+
+    // List
     list: {
       paddingHorizontal: theme.spacingMd,
       paddingBottom: theme.spacingXl,
     },
+
+    // Card — new professional design
     categoryCard: {
       flexDirection: "row",
-      alignItems: "center",
       backgroundColor: theme.bgCard,
       borderRadius: theme.radiusLg,
-      padding: theme.spacingMd,
       marginBottom: theme.spacingMd,
       borderWidth: 1,
       borderColor: theme.borderColor,
+      overflow: "hidden",
       shadowColor: "#000",
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.05,
       shadowRadius: 6,
       elevation: 2,
     },
-    categoryImage: {
-      width: 80,
-      height: 80,
-      borderRadius: theme.radiusMd,
-      marginRight: theme.spacingMd,
+    categoryCardPressed: {
+      opacity: 0.9,
+      transform: [{ scale: 0.99 }],
     },
-    categoryInfo: {
+    accentBar: {
+      width: 4,
+      backgroundColor: theme.accentPrimary,
+    },
+    cardContent: {
       flex: 1,
+      padding: theme.spacingMd,
+      gap: theme.spacingSm,
+    },
+
+    // Header — icon + name
+    cardHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacingSm,
+    },
+    iconBadge: {
+      width: 40,
+      height: 40,
+      borderRadius: theme.radiusFull,
+      backgroundColor: theme.accentUltraLight,
+      alignItems: "center",
+      justifyContent: "center",
     },
     categoryName: {
       color: theme.textPrimary,
       fontFamily: theme.extraBold,
       fontSize: theme.fontLg,
-      marginBottom: 4,
+      flex: 1,
     },
-    categorySub: {
+
+    // Footer — count + view
+    cardFooter: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingTop: theme.spacingSm,
+      borderTopWidth: 1,
+      borderTopColor: theme.borderLight,
+    },
+    countBadge: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      gap: 4,
+    },
+    countNumber: {
+      color: theme.accentPrimary,
+      fontFamily: theme.extraBold,
+      fontSize: theme.fontLg,
+    },
+    countLabel: {
       color: theme.textSecondary,
       fontFamily: theme.regular,
-      fontSize: theme.fontSm,
-      marginBottom: theme.spacingSm,
+      fontSize: theme.fontXs,
     },
+
     viewBtn: {
       flexDirection: "row",
       alignItems: "center",
-      backgroundColor: theme.accentUltraLight,
+      gap: 4,
       paddingHorizontal: theme.spacingSm,
       paddingVertical: 4,
       borderRadius: theme.radiusFull,
-      alignSelf: "flex-start",
-      gap: 4,
+      backgroundColor: theme.accentUltraLight,
     },
     viewBtnText: {
       color: theme.accentPrimary,
       fontFamily: theme.bold,
       fontSize: theme.fontXs,
+    },
+
+    // States
+    centerFill: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 12,
     },
     emptyContainer: {
       alignItems: "center",
@@ -117,5 +168,4 @@ export const createCropsStyles = (theme: Theme) =>
       fontSize: theme.fontMd,
     },
   });
-
   

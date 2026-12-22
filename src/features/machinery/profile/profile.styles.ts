@@ -96,6 +96,7 @@ export const createProfileStyles = (theme: Theme) =>
     logoutItem: {
       borderColor: theme.dangerLight,
       marginTop: theme.spacingSm,
+      paddingBottom: theme.spacingLg,
     },
     logoutText: {
       color: theme.danger,

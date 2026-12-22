@@ -1,4 +1,6 @@
+// src/components/buyer-app-header.tsx
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useMemo } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,15 +10,13 @@ import { useAppTheme } from "@/hooks/use-app-theme";
 
 type Props = {
   title?: string;
-  notificationCount?: number;
-  onNotificationPress?: () => void;
+  onProfilePress?: () => void;
   scrollY?: Animated.Value;
 };
 
 export default function BuyerAppHeader({
   title = "AgriConnect",
-  notificationCount = 0,
-  onNotificationPress,
+  onProfilePress,
   scrollY,
 }: Props) {
   const theme = useAppTheme();
@@ -31,6 +31,14 @@ export default function BuyerAppHeader({
       })
     : 0;
 
+  const handleProfilePress = () => {
+    if (onProfilePress) {
+      onProfilePress();
+    } else {
+      router.push("/(buyer)/(tabs)/profile" as never);
+    }
+  };
+
   return (
     <View style={[styles.wrapper, { paddingTop: insets.top + theme.spacingSm }]}>
       <Animated.View
@@ -40,25 +48,22 @@ export default function BuyerAppHeader({
 
       <View style={styles.container}>
         <View style={styles.brand}>
-          <Ionicons name="storefront" size={26} color={theme.accentPrimary} />
+          <Ionicons name="leaf" size={26} color={theme.accentPrimary} />
           <Text style={styles.title} numberOfLines={1}>
             {title}
           </Text>
         </View>
 
         <Pressable
-          style={({ pressed }) => [styles.bell, pressed && styles.pressed]}
-          onPress={onNotificationPress}
+          style={({ pressed }) => [styles.profileBtn, pressed && styles.pressed]}
+          onPress={handleProfilePress}
           hitSlop={8}
         >
-          <Ionicons name="notifications-outline" size={20} color={theme.textPrimary} />
-          {notificationCount > 0 && (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>
-                {notificationCount > 9 ? "9+" : notificationCount}
-              </Text>
-            </View>
-          )}
+          <Ionicons
+            name="person-outline"
+            size={20}
+            color={theme.textPrimary}
+          />
         </Pressable>
       </View>
     </View>
@@ -99,7 +104,7 @@ const createStyles = (theme: Theme) =>
       fontFamily: theme.extraBold,
       fontSize: theme.fontXl,
     },
-    bell: {
+    profileBtn: {
       width: 38,
       height: 38,
       borderRadius: theme.radiusFull,
@@ -109,23 +114,6 @@ const createStyles = (theme: Theme) =>
     },
     pressed: {
       opacity: 0.7,
-    },
-    badge: {
-      position: "absolute",
-      top: -2,
-      right: -2,
-      minWidth: 16,
-      height: 16,
-      paddingHorizontal: 3,
-      borderRadius: theme.radiusFull,
-      backgroundColor: theme.danger,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    badgeText: {
-      color: theme.bgCard,
-      fontFamily: theme.bold,
-      fontSize: 10,
     },
   });
   

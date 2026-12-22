@@ -62,6 +62,8 @@
 
 
 
+
+
 import AppSplash from "@/components/app-splash";
 import {
   DarkTheme,
@@ -92,7 +94,6 @@ import QueryProvider from "@/providers/QueryProvider";
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  // const theme = useAppTheme();
   const colorScheme = useColorScheme();
   const [showSplash, setShowSplash] = useState(true);
 
@@ -105,6 +106,7 @@ export default function RootLayout() {
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
+    NotoNastaliqUrdu: require("@/assets/fonts/NotoNastaliqUrdu-Regular.ttf"),
   });
 
   if (!fontsLoaded && !fontError) return null;

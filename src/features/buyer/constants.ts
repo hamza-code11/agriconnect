@@ -17,7 +17,7 @@ export const buyerTabs: TabItem[] = [
   },
   {
     name: "my-purchases",              
-    label: "My Purchases",             
+    label: "Purchases",             
     href: "/(buyer)/(tabs)/my-purchases",  
     icon: "cart-outline",           
     iconActive: "cart",

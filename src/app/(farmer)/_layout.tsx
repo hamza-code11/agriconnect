@@ -29,6 +29,8 @@ export default function FarmerLayout() {
       <Stack.Screen name="report" />
       <Stack.Screen name="my-reports" />
 
+      <Stack.Screen name="history" />
+
     </Stack>
   );
 }

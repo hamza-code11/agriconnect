@@ -2,7 +2,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Image, Pressable, Text, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAppTheme } from "@/hooks/use-app-theme";
@@ -12,7 +19,6 @@ import { createCropsStyles } from "./crops.styles";
 type Category = {
   id: string;
   name: string;
-  image: string | null;
   availableCount: number;
 };
 
@@ -28,7 +34,6 @@ export default function CropsScreen() {
     else router.replace("/(buyer)/(tabs)" as never);
   };
 
-  // Build unique crop_type categories from public listings
   const categories = useMemo<Category[]>(() => {
     const map = new Map<string, Category>();
     for (const c of crops) {
@@ -37,12 +42,10 @@ export default function CropsScreen() {
       const existing = map.get(key);
       if (existing) {
         existing.availableCount += 1;
-        if (!existing.image && c.image) existing.image = c.image;
       } else {
         map.set(key, {
           id: key.toLowerCase(),
           name: key,
-          image: c.image ?? null,
           availableCount: 1,
         });
       }
@@ -56,26 +59,40 @@ export default function CropsScreen() {
 
   const renderCategoryCard = ({ item }: { item: Category }) => (
     <Pressable
-      style={styles.categoryCard}
+      style={({ pressed }) => [
+        styles.categoryCard,
+        pressed && styles.categoryCardPressed,
+      ]}
       onPress={() =>
         router.push(`/(buyer)/crop-list?type=${encodeURIComponent(item.name)}` as never)
       }
     >
-      {item.image ? (
-        <Image source={{ uri: item.image }} style={styles.categoryImage} resizeMode="cover" />
-      ) : (
-        <View style={[styles.categoryImage, { alignItems: "center", justifyContent: "center" }]}>
-          <Ionicons name="leaf-outline" size={32} color={theme.textMuted} />
+      {/* Left accent bar */}
+      <View style={styles.accentBar} />
+
+      {/* Content */}
+      <View style={styles.cardContent}>
+        <View style={styles.cardHeader}>
+          <View style={styles.iconBadge}>
+            <Ionicons name="leaf" size={20} color={theme.accentPrimary} />
+          </View>
+          <Text style={styles.categoryName} numberOfLines={1}>
+            {item.name}
+          </Text>
         </View>
-      )}
-      <View style={styles.categoryInfo}>
-        <Text style={styles.categoryName}>{item.name}</Text>
-        <Text style={styles.categorySub}>
-          {item.availableCount} listing{item.availableCount !== 1 ? "s" : ""} available
-        </Text>
-        <View style={styles.viewBtn}>
-          <Text style={styles.viewBtnText}>View All</Text>
-          <Ionicons name="arrow-forward" size={12} color={theme.accentPrimary} />
+
+        <View style={styles.cardFooter}>
+          <View style={styles.countBadge}>
+            <Text style={styles.countNumber}>{item.availableCount}</Text>
+            <Text style={styles.countLabel}>
+              {item.availableCount === 1 ? "listing" : "listings"}
+            </Text>
+          </View>
+
+          <View style={styles.viewBtn}>
+            <Text style={styles.viewBtnText}>View All</Text>
+            <Ionicons name="arrow-forward" size={13} color={theme.accentPrimary} />
+          </View>
         </View>
       </View>
     </Pressable>
@@ -103,14 +120,16 @@ export default function CropsScreen() {
       </View>
 
       {isLoading ? (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <View style={styles.centerFill}>
           <ActivityIndicator size="large" color={theme.accentPrimary} />
         </View>
       ) : error ? (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: 12 }}>
+        <View style={styles.centerFill}>
           <Text style={{ color: theme.textSecondary }}>Failed to load crops.</Text>
           <Pressable onPress={() => refetch()}>
-            <Text style={{ color: theme.accentPrimary, fontFamily: theme.bold }}>Retry</Text>
+            <Text style={{ color: theme.accentPrimary, fontFamily: theme.bold }}>
+              Retry
+            </Text>
           </Pressable>
         </View>
       ) : (
